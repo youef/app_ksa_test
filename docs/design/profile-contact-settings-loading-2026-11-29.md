@@ -33,12 +33,21 @@
 - Initial read failure now renders a separate recovery panel with a labelled 44pt+ retry action; phone input, visibility switch, and save/delete controls are not shown until the read succeeds.
 - Save failures after a successful read remain inline; phone normalization, visibility, save, and deletion logic were preserved.
 - Added five focused source-contract tests and a branch/path-scoped GitHub Actions workflow for TypeScript, Expo Web export, and the contact tests.
-- GitHub Actions and PR review are pending after opening the draft PR. Real-device and VoiceOver/TalkBack QA are not available in this connector run.
 
-## Validation
-- Planned focused command: `node --test tests/profileContact.test.cjs tests/profileContactSettingsDesign.test.cjs`.
-- Planned CI: `npm run typecheck`, `npm run export:web`, and the focused Node tests on Node 24.
-- Do not merge or deploy until required checks pass and review is complete.
+## Validation results
+- **Passed:** `npm ci --ignore-scripts`.
+- **Passed:** `npm run typecheck`.
+- **Passed:** `npm run export:web`.
+- **Passed:** `node --test tests/profileContact.test.cjs tests/profileContactSettingsDesign.test.cjs` (the focused UX workflow completed successfully).
+- **Passed:** Marketplace integration safety full test suite.
+- **Passed:** Inquiry discussion TypeScript job and its Web bundle export. Android JS bundle was still running and iOS JS bundle was pending at the last check; these are additional platform checks, not claimed as complete.
+- **Passed:** Vercel deployment status for the branch. A separate Vercel commit context remained pending at the last check.
+- **Passed:** 11 source-level contract assertions against the fetched branch file.
+- Manual iPhone/Android/tablet layout review and VoiceOver/TalkBack QA were not performed in this connector run.
+
+## Review and release gate
+- Draft PR #192 remains open and mergeable; no human review is recorded yet.
+- Do not merge or deploy until any remaining required checks complete and the requested review is performed.
 
 ## Next batch
 Rotate to Market in the next run; re-check open PRs and choose one untouched market component before editing.
