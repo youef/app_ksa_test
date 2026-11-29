@@ -61,17 +61,6 @@ export function ProfileContactSettings({ userId, restricted, onSaved }: Props) {
     <Text style={[styles.hint, { color: colors.muted }]}>أضف رقمًا ليتمكن الآخرون من الاتصال بك. الرقم اختياري ومخفي افتراضيًا، ولا يغيّر بيانات تسجيل الدخول.</Text>
     {loading ? (
       <View testID="profile-contact-settings-skeleton" accessibilityRole="progressbar" accessibilityLabel="تحميل إعدادات التواصل" accessibilityLiveRegion="polite" style={styles.loadingState}>
-        <View style={styles.skeletonHeader}>
-          <View style={[styles.skeletonIcon, { backgroundColor: colors.line }]} />
-          <View style={styles.skeletonHeading}>
-            <View style={[styles.skeletonLine, { width: '48%', backgroundColor: colors.line }]} />
-            <View style={[styles.skeletonLine, { width: '76%', backgroundColor: colors.line }]} />
-          </View>
-        </View>
-        <View style={styles.skeletonCopy}>
-          <View style={[styles.skeletonLine, { width: '92%', backgroundColor: colors.line }]} />
-          <View style={[styles.skeletonLine, { width: '68%', backgroundColor: colors.line }]} />
-        </View>
         <View style={[styles.skeletonInput, { backgroundColor: colors.background, borderColor: colors.line }]} />
         <View style={styles.skeletonPrivacy}>
           <View style={styles.skeletonHeading}>
@@ -126,11 +115,8 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 12, minHeight: 48, paddingHorizontal: 12, fontSize: 16, textAlign: 'left', writingDirection: 'ltr' },
   button: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6 },
   loadingState: { gap: 14, paddingVertical: 4 },
-  skeletonHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  skeletonIcon: { width: 40, height: 40, borderRadius: 13 },
   skeletonHeading: { flex: 1, alignItems: 'flex-end', gap: 7 },
   skeletonLine: { height: 9, borderRadius: 99 },
-  skeletonCopy: { alignItems: 'flex-end', gap: 7 },
   skeletonInput: { minHeight: 48, borderWidth: 1, borderRadius: 12 },
   skeletonPrivacy: { minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   skeletonSwitch: { width: 50, height: 30, borderRadius: 16, padding: 4, justifyContent: 'center', alignItems: 'flex-start' },

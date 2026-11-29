@@ -11,7 +11,7 @@
 - Before: if the first read failed, the empty phone field and privacy switch still rendered alongside a retry action. Although saving was disabled while `loaded` was false, this could look like a genuinely empty saved state instead of a failed read.
 
 ## Detailed implementation plan
-1. Replace the lone initial spinner with a static, content-shaped skeleton for the title, helper copy, phone field, privacy row, and actions. Use existing theme tokens and RTL row order; no shimmer or animation is added, so reduced-motion users receive the same calm state.
+1. Keep the real title and helper copy visible, then replace the lone initial spinner with a static, content-shaped skeleton for the phone field, privacy row, and actions. Use existing theme tokens and RTL row order; no shimmer or animation is added, so reduced-motion users receive the same calm state.
 2. Give an unsuccessful initial read a dedicated recovery panel: clear Arabic heading, the existing error detail, and a 44pt+ labelled retry action. Do not render editable-looking fields until the read succeeds.
 3. Keep save/delete/visibility behavior, phone validation, and inline save errors unchanged. A save failure after a successful load remains an inline error within the form.
 4. Expose loading and recovery states to assistive technology with a polite live region and a progress label; retain the existing card width and surrounding safe-area ownership.
@@ -24,12 +24,12 @@
 - No API/database, permission, navigation, account-data, marketplace, dependency, or production deployment changes.
 
 ## Before → after
-- Loading: lone centered activity indicator → static skeleton matching the eventual form structure.
+- Loading: lone centered activity indicator below the persistent title/help copy → static skeleton for the phone field, privacy row, and actions.
 - Initial read error: empty-looking controls plus retry → explicit failure panel with one clear retry action.
 - Loaded form and all persistence semantics: unchanged.
 
 ## Implementation result
-- Implemented the static theme-aware skeleton with placeholder geometry for the phone input, privacy row, and action row. It has a polite progress announcement and deliberately adds no shimmer or animation.
+- Implemented the static theme-aware skeleton for the phone input, privacy row, and action row while keeping the real title and helper copy visible. It has a polite progress announcement and deliberately adds no shimmer or animation.
 - Initial read failure now renders a separate recovery panel with a labelled 44pt+ retry action; phone input, visibility switch, and save/delete controls are not shown until the read succeeds.
 - Save failures after a successful read remain inline; phone normalization, visibility, save, and deletion logic were preserved.
 - Added five focused source-contract tests and a branch/path-scoped GitHub Actions workflow for TypeScript, Expo Web export, and the contact tests.
