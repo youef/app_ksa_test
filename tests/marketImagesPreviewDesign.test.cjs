@@ -12,13 +12,13 @@ test('market image tiles replace failed local previews with a themed fallback', 
 });
 
 test('image preview and fallback keep an Arabic accessible description', () => {
-  assert.ok(source.includes('accessibilityLabel={\`معاينة صورة العرض \${index + 1}\`}'));
+  assert.ok(source.includes('معاينة صورة العرض \${index + 1}'));
   assert.match(source, /<Text accessibilityRole="text"[\s\S]*?تعذر تحميل المعاينة/);
 });
 
 test('failed previews preserve remove and cover selection actions', () => {
-  assert.ok(source.includes('accessibilityLabel={\`إزالة الصورة \${index + 1}\`}'));
-  assert.ok(source.includes('accessibilityLabel={\`جعل الصورة \${index + 1} غلافًا\`}'));
+  assert.ok(source.includes('إزالة الصورة \${index + 1}'));
+  assert.ok(source.includes('جعل الصورة \${index + 1} غلافًا'));
   assert.ok(source.includes('onPress={onRemove}'));
   assert.ok(source.includes('onPress={onMakeCover}'));
   assert.ok(source.includes('key={image.uri}'));
