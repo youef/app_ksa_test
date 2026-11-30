@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type TextInputProps } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, Check, ImagePlus, MapPin, ShieldCheck, ChevronLeft, X, Star, RefreshCw, LockKeyhole } from 'lucide-react-native';
+import { Camera, Check, ImagePlus, ImageOff, MapPin, ShieldCheck, ChevronLeft, X, Star, RefreshCw, LockKeyhole } from 'lucide-react-native';
 import { OasisPressable as Pressable, OasisTextInput as TextInput } from '@/components/oasis/OasisPrimitives';
 import { useTheme } from '@/context/ThemeContext';
 import { AppHeader } from '@/components/shared/AppHeader';
@@ -43,10 +43,34 @@ export function PublisherIdentity({ profile, business }: { profile: PublishingPr
   const { colors: c } = useTheme();
   return <View style={[s.identity, { backgroundColor: c.surface, borderColor: c.line }]}><View style={[s.identityIcon, { backgroundColor: c.soft }]}><ShieldCheck size={22} color={c.primary} /></View><View style={{ flex: 1, alignItems: 'flex-end', gap: 3 }}><Text style={[s.hint, { color: c.muted }]}>{business ? 'ينشر باسم منشأتك المعتمدة' : profile?.role === 'admin' ? 'صلاحية إدارة السوق' : 'حساب مهني معتمد'}</Text><Text style={[s.label, { color: c.ink }]}>{profile?.freelance_trade || profile?.display_name || profile?.username || 'حسابك'}</Text></View></View>;
 }
+function MarketImageTile({ image, index, isCover, busy, onRemove, onMakeCover }: { image: LocalServiceImage; index: number; isCover: boolean; busy?: boolean; onRemove: () => void; onMakeCover: () => void }) {
+  const { colors: c } = useTheme();
+  const [failed, setFailed] = useState(false);
+  return <View style={[s.photo, { borderColor: c.line }]}>
+    {failed
+      ? <View style={[StyleSheet.absoluteFillObject, { backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8 }]}>
+          <View accessible={false}><ImageOff size={26} color={c.muted} /></View>
+          <Text accessibilityRole="text" style={{ color: c.muted, fontSize: 10, lineHeight: 16, textAlign: 'center' }}>تعذر تحميل المعاينة</Text>
+        </View>
+      : <Image source={{ uri: image.uri }} accessibilityLabel={`معاينة صورة العرض ${index + 1}`} onError={() => setFailed(true)} style={StyleSheet.absoluteFillObject} />}
+    <Pressable oasisKind="plain" disabled={busy} accessibilityRole="button" accessibilityLabel={`إزالة الصورة ${index + 1}`} onPress={onRemove} style={s.removePhoto}><X size={16} color="#FFFFFF" /></Pressable>
+    {isCover
+      ? <View style={s.cover}><Text style={s.coverText}>الغلاف</Text></View>
+      : <Pressable oasisKind="plain" disabled={busy} accessibilityRole="button" accessibilityLabel={`جعل الصورة ${index + 1} غلافًا`} onPress={onMakeCover} style={s.cover}><Star size={12} color="#FFFFFF" /><Text style={s.coverText}>تعيين غلاف</Text></Pressable>}
+  </View>;
+}
+
 export function MarketImages({ images, setImages, onPick, max, busy }: { images: LocalServiceImage[]; setImages: (images: LocalServiceImage[]) => void; onPick: (camera: boolean) => void; max: number; busy?: boolean }) {
   const { colors: c } = useTheme();
-  return <View style={{ gap: 12 }}><View style={s.imageActions}><Pressable oasisKind="plain" disabled={busy || images.length >= max} accessibilityLabel="اختيار صور العرض" onPress={() => onPick(false)} style={[s.pickImage, { backgroundColor: c.soft }]}><ImagePlus size={20} color={c.primary} /><Text style={{ color: c.primary, fontSize: 12, fontWeight: '600' }}>اختيار {max === 1 ? 'صورة' : 'صور'}</Text></Pressable>{Platform.OS !== 'web' ? <Pressable oasisKind="plain" disabled={busy || images.length >= max} onPress={() => onPick(true)} accessibilityLabel="التقاط صورة للعرض" style={[s.pickImage, { borderColor: c.line, borderWidth: 1 }]}><Camera size={20} color={c.primary} /><Text style={{ color: c.primary, fontSize: 12 }}>الكاميرا</Text></Pressable> : null}</View>{images.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photos}>{images.map((image, i) => <View key={image.uri} style={[s.photo, { borderColor: c.line }]}><Image source={{ uri: image.uri }} style={StyleSheet.absoluteFillObject} /><Pressable oasisKind="plain" disabled={busy} accessibilityLabel={`إزالة الصورة ${i + 1}`} onPress={() => setImages(images.filter((_, n) => n !== i))} style={s.removePhoto}><X size={16} color="#FFFFFF" /></Pressable>{i === 0 ? <View style={s.cover}><Text style={s.coverText}>الغلاف</Text></View> : <Pressable oasisKind="plain" disabled={busy} accessibilityLabel={`جعل الصورة ${i + 1} غلافًا`} onPress={() => setImages([image, ...images.filter((_, n) => n !== i)])} style={s.cover}><Star size={12} color="#FFFFFF" /><Text style={s.coverText}>تعيين غلاف</Text></Pressable>}</View>)}</ScrollView> : null}</View>;
+  return <View style={{ gap: 12 }}>
+    <View style={s.imageActions}>
+      <Pressable oasisKind="plain" disabled={busy || images.length >= max} accessibilityLabel="اختيار صور العرض" onPress={() => onPick(false)} style={[s.pickImage, { backgroundColor: c.soft }]}><ImagePlus size={20} color={c.primary} /><Text style={{ color: c.primary, fontSize: 12, fontWeight: '600' }}>اختيار {max === 1 ? 'صورة' : 'صور'}</Text></Pressable>
+      {Platform.OS !== 'web' ? <Pressable oasisKind="plain" disabled={busy || images.length >= max} onPress={() => onPick(true)} accessibilityLabel="التقاط صورة للعرض" style={[s.pickImage, { borderColor: c.line, borderWidth: 1 }]}><Camera size={20} color={c.primary} /><Text style={{ color: c.primary, fontSize: 12 }}>الكاميرا</Text></Pressable> : null}
+    </View>
+    {images.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photos}>{images.map((image, i) => <MarketImageTile key={image.uri} image={image} index={i} isCover={i === 0} busy={busy} onRemove={() => setImages(images.filter((_, n) => n !== i))} onMakeCover={() => setImages([image, ...images.filter((_, n) => n !== i)])} />)}</ScrollView> : null}
+  </View>;
 }
+
 export function MarketAccessState({ loading, error, onRetry, title = 'النشر للحسابات المهنية الموثقة' }: { loading?: boolean; error?: string; onRetry?: () => void; title?: string }) {
   const { colors: c } = useTheme();
   return <View style={{ flex: 1, backgroundColor: 'transparent' }}><AppHeader title="إضافة إلى السوق" fallbackRoute="/market" /><View style={s.accessCenter}><View style={[s.accessCard, { backgroundColor: c.surface, borderColor: c.line }]}>{loading ? <ActivityIndicator color={c.primary} size="large" /> : <LockKeyhole size={34} color={c.primary} />}<Text style={[s.accessTitle, { color: c.ink }]}>{loading ? 'جارٍ تأكيد صلاحيات وموقع الحساب…' : title}</Text>{!loading ? <><Text style={[s.hint, { color: c.muted, textAlign: 'center' }]}>{error || 'المنتجات للتاجر المعتمد، والخدمات للحساب المهني المعتمد. يمكنك تصفح السوق والتواصل مع مقدمي العروض.'}</Text><Pressable oasisKind="plain" onPress={error && onRetry ? onRetry : () => router.push('/profile?tab=verification')} style={s.primary}><Text style={s.primaryText}>{error ? 'إعادة المحاولة' : 'مراجعة توثيق حسابي'}</Text></Pressable><Pressable oasisKind="plain" style={s.cancel} onPress={() => router.replace('/market')}><Text style={{ color: c.primary }}>تصفح السوق</Text></Pressable></> : null}</View></View></View>;
