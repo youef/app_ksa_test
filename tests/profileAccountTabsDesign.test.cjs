@@ -8,22 +8,26 @@ const source = fs.readFileSync(
   'utf8',
 );
 
-const component = source.match(/function HubTabButton[\\s\\S]*?\\n}\\n\\nfunction Field/)?.[0] || '';
+const componentStart = source.indexOf('function HubTabButton');
+const componentEnd = source.indexOf('\nfunction Field', componentStart);
+const component = componentStart >= 0 && componentEnd > componentStart
+  ? source.slice(componentStart, componentEnd)
+  : '';
 
 test('account tabs expose a named, selected tab to assistive technology', () => {
   assert.ok(component, 'HubTabButton component should exist');
-  assert.match(component, /accessibilityRole="tab"/);
-  assert.match(component, /accessibilityLabel=\\{label\\}/);
+  assert.ok(component.includes('accessibilityRole="tab"'));
+  assert.ok(component.includes('accessibilityLabel={label}'));
   assert.ok(component.includes('accessibilityHint={`يفتح قسم ${label}`}'));
-  assert.match(component, /accessibilityState=\\{\\{ selected: active \\}\\}/);
+  assert.ok(component.includes('accessibilityState={{ selected: active }}'));
 });
 
 test('account tabs meet the 48-point touch target and retain visible press feedback', () => {
-  const tabStyle = source.match(/^\\s*tabButton: \\{([^}]+)\\},/m)?.[1] || '';
-  const pressedStyle = source.match(/^\\s*tabButtonPressed: \\{([^}]+)\\},/m)?.[1] || '';
-  const textStyle = source.match(/^\\s*tabButtonText: \\{([^}]+)\\},/m)?.[1] || '';
-  assert.match(tabStyle, /minHeight: 48/);
-  assert.match(tabStyle, /paddingVertical: 4/);
-  assert.match(pressedStyle, /opacity: 0\\.82/);
-  assert.match(textStyle, /fontSize: 11\\.5/);
+  const tabStyle = source.split('\n').find(line => line.includes('tabButton: {')) || '';
+  const pressedStyle = source.split('\n').find(line => line.includes('tabButtonPressed: {')) || '';
+  const textStyle = source.split('\n').find(line => line.includes('tabButtonText: {')) || '';
+  assert.ok(tabStyle.includes('minHeight: 48'));
+  assert.ok(tabStyle.includes('paddingVertical: 4'));
+  assert.ok(pressedStyle.includes('opacity: 0.82'));
+  assert.ok(textStyle.includes('fontSize: 11.5'));
 });
