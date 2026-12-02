@@ -160,7 +160,7 @@ export default function MarketCart() {
         <Text style={[styles.hint,{color:c.muted}]}>سيتابع كل تاجر طلبه، وستظهر التحديثات في صفحة طلبات المنتجات ومحادثة الطلب.</Text>
         <Pressable accessibilityRole="button" onPress={()=>router.replace('/product-orders')} style={[styles.primary,{backgroundColor:c.primary}]}><Text style={styles.white}>متابعة طلباتي</Text><ChevronLeft size={18} color="#fff"/></Pressable>
       </View>}
-      {!loading&&!orders.length&&!lines.length&&<View style={[styles.card,styles.center,{backgroundColor:c.surface,borderColor:c.line}]}>
+      {!loading&&!error&&!orders.length&&!lines.length&&<View style={[styles.card,styles.center,{backgroundColor:c.surface,borderColor:c.line}]}>
         <ShoppingBag size={43} color={c.primary}/><Text style={[styles.heading,{color:c.ink}]}>سلتك فارغة</Text><Text style={[styles.hint,{color:c.muted}]}>أضف منتجات من سوق الحي؛ وسنحتفظ بها في حسابك حتى تجهز لطلبها.</Text>
         <Pressable accessibilityRole="button" onPress={()=>router.push('/market')} style={[styles.primary,{backgroundColor:c.primary}]}><Text style={styles.white}>تصفح السوق</Text></Pressable>
       </View>}
