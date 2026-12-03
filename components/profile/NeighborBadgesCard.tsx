@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   unverifiedTitle: { fontSize: 13, fontWeight: '700', color: OASIS.colors.deep, textAlign: 'right' },
   unverifiedSub: { fontSize: 11, color: OASIS.colors.primary, fontWeight: '600', marginTop: 2, textAlign: 'right' },
 
-  karmaRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14 },
+  karmaRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'stretch', gap: 14 },
   karmaBox: {
     alignItems: 'center',
     backgroundColor: OASIS.colors.warningSoft,
@@ -198,12 +198,14 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    minWidth: 110,
+    minWidth: 105,
+    flexGrow: 1,
+    flexBasis: 105,
   },
   karmaNum: { fontSize: 18, fontWeight: '700', color: '#92400e', marginTop: 2 },
   karmaLabel: { fontSize: 11, fontWeight: '700', color: '#b45309', marginTop: 2 },
 
-  badgesCol: { flex: 1, alignItems: 'flex-end' },
+  badgesCol: { flex: 1, minWidth: 132, alignItems: 'flex-end' },
   badgesHeading: { fontSize: 11.5, fontWeight: '600', color: OASIS.colors.muted, marginBottom: 6 },
   badgesWrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 },
   badgeChip: {
