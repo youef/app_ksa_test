@@ -243,6 +243,15 @@ export default function CarpoolingScreen() {
         }
       />
 
+      <Pressable oasisKind="action" style={styles.dashboardShortcut} onPress={() => router.push('/carpooling-dashboard')}>
+        <View style={styles.dashboardShortcutIcon}><Users size={18} color={OASIS.colors.primary} /></View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={styles.dashboardShortcutTitle}>لوحة رحلاتي وطلباتي</Text>
+          <Text style={styles.dashboardShortcutDesc}>تابع طلبات المقاعد، وافق على الركاب، وسجّل الصعود والوصول</Text>
+        </View>
+        <MessageCircle size={16} color={OASIS.colors.primary} />
+      </Pressable>
+
       {/* Search Input */}
       <View style={styles.searchSection}>
         <View style={styles.searchBar}>
@@ -417,6 +426,10 @@ const styles = StyleSheet.create({
     borderColor: '#a7f3d0',
   },
   headerActionBtnText: { fontSize: 12, fontWeight: '600', color: OASIS.colors.primary },
+  dashboardShortcut: { marginHorizontal: 14, marginTop: 10, flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: OASIS.colors.soft, borderWidth: 1, borderColor: OASIS.colors.line },
+  dashboardShortcutIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: OASIS.colors.surface },
+  dashboardShortcutTitle: { fontSize: 12.5, fontWeight: '800', color: OASIS.colors.primary, textAlign: 'right' },
+  dashboardShortcutDesc: { fontSize: 10.5, color: OASIS.colors.muted, textAlign: 'right', lineHeight: 16 },
   searchSection: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
   searchBar: {
     flexDirection: 'row-reverse',
