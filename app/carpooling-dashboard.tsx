@@ -6,7 +6,7 @@ import { OasisPressable as Pressable, OasisSurface } from '@/components/oasis/Oa
 import { OASIS } from '@/lib/oasis';
 import { supabase } from '@/lib/supabase';
 import { useBottomNavInset } from '@/lib/bottomNav';
-import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound } from 'lucide-react-native';
+import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck } from 'lucide-react-native';
 
 type Participant = {
   id: string;
@@ -47,6 +47,35 @@ const statusMeta: Record<string, { label: string; color: string; bg: string }> =
   rejected: { label: 'لم تتم الموافقة', color: '#B91C1C', bg: '#FEE2E2' },
   cancelled: { label: 'ملغي', color: '#64748B', bg: '#F1F5F9' },
 };
+
+function TripProgress({ status }: { status: string }) {
+  const steps = ['pending', 'confirmed', 'onboard', 'completed'];
+  const activeIndex = steps.indexOf(status);
+  if (status === 'rejected' || status === 'cancelled') {
+    return <View style={styles.closedState}><Text style={styles.closedStateText}>{statusMeta[status]?.label || 'تم إغلاق الطلب'}</Text></View>;
+  }
+  return (
+    <View style={styles.progressWrap}>
+      {[
+        { label: 'أُرسل', icon: '•' },
+        { label: 'قُبل', icon: '✓' },
+        { label: 'صعود', icon: '↗' },
+        { label: 'وصول', icon: '⌂' },
+      ].map((step, index) => {
+        const done = activeIndex >= index;
+        return (
+          <View key={step.label} style={styles.progressStep}>
+            <View style={[styles.progressDot, done && styles.progressDotDone]}>
+              <Text style={[styles.progressDotText, done && styles.progressDotTextDone]}>{step.icon}</Text>
+            </View>
+            <Text style={[styles.progressLabel, done && styles.progressLabelDone]}>{step.label}</Text>
+            {index < 3 ? <View style={[styles.progressLine, activeIndex > index && styles.progressLineDone]} /> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 function StatusPill({ status }: { status: string }) {
   const meta = statusMeta[status] || { label: status, color: '#475569', bg: '#F1F5F9' };
@@ -253,7 +282,7 @@ export default function CarpoolingDashboardScreen() {
               </View>
               <View style={styles.detailRow}><GraduationCap size={14} color={OASIS.colors.primary}/><Text style={styles.detailText}>{item.ride.description?.split('\n')[0] || 'توصيل مدرسي'}</Text></View>
               <View style={styles.detailRow}><MapPin size={14} color={OASIS.colors.muted}/><Text style={styles.detailText}>{item.ride.district || 'الحي'} · {item.ride.city}</Text></View>
-              <View style={styles.detailRow}><Clock size={14} color={OASIS.colors.muted}/><Text style={styles.detailText}>أرسلت الطلب: {new Date(item.joined_at).toLocaleString('ar-SA')}</Text></View>
+              <View style={styles.detailRow}><Clock size={14} color={OASIS.colors.muted}/><Text style={styles.detailText}>أرسلت الطلب: {new Date(item.joined_at).toLocaleString('ar-SA')}</Text></View>\n              <TripProgress status={item.status} />
               {item.status === 'confirmed' && (
                 <View style={styles.actionRow}>
                   <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === item.id} onPress={() => changeParticipantStatus(item, 'onboard', 'تم تسجيل صعودك، وسيصل إشعار لمقدم الرحلة.')}>
@@ -299,7 +328,7 @@ export default function CarpoolingDashboardScreen() {
                 </View>
                 <StatusPill status={ride.status}/>
               </View>
-              <View style={styles.detailRow}><Users size={14} color={OASIS.colors.primary}/><Text style={styles.detailText}>{ride.participants.length} طلب مقعد · {ride.participants.filter(p => p.status === 'pending').length} بانتظار موافقتك</Text></View>
+              <View style={styles.detailRow}><Users size={14} color={OASIS.colors.primary}/><Text style={styles.detailText}>{ride.participants.length} طلب مقعد · {ride.participants.filter(p => p.status === 'pending').length} بانتظار موافقتك · {ride.participants.filter(p => ['confirmed','onboard'].includes(p.status)).length} مقعد مؤكد</Text></View>
               {ride.participants.length === 0 ? <Text style={styles.muted}>لم تصلك طلبات بعد. ستظهر هنا تلقائياً عند وصولها.</Text> : ride.participants.map(person => (
                 <View key={person.id} style={styles.passengerRow}>
                   <View style={styles.passengerInfo}>
@@ -357,6 +386,28 @@ export default function CarpoolingDashboardScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: OASIS.colors.background },
   content: { padding: 14, gap: 12 },
+  dashboardHero: { padding: 17, borderRadius: 22, backgroundColor: '#123B35', gap: 9, overflow: 'hidden' },
+  heroTopline: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  heroIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  liveTag: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#6EE7B7' },
+  liveTagText: { color: '#D1FAE5', fontSize: 10, fontWeight: '800' },
+  heroTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '900', textAlign: 'right', marginTop: 3 },
+  heroSubtitle: { color: '#D1E5DF', fontSize: 11, lineHeight: 19, textAlign: 'right' },
+  heroFooter: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 10, marginTop: 2 },
+  heroFooterText: { color: '#D1FAE5', fontSize: 10, fontWeight: '700' },
+  progressWrap: { flexDirection: 'row-reverse', alignItems: 'flex-start', paddingHorizontal: 3, paddingTop: 5, paddingBottom: 2 },
+  progressStep: { flex: 1, alignItems: 'center', position: 'relative', gap: 5 },
+  progressDot: { width: 25, height: 25, borderRadius: 13, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  progressDotDone: { backgroundColor: '#D1FAE5', borderWidth: 1, borderColor: '#6EE7B7' },
+  progressDotText: { color: '#64748B', fontSize: 13, fontWeight: '900' },
+  progressDotTextDone: { color: '#047857' },
+  progressLabel: { color: '#94A3B8', fontSize: 9, fontWeight: '700' },
+  progressLabelDone: { color: '#047857' },
+  progressLine: { position: 'absolute', height: 2, backgroundColor: '#E2E8F0', width: '75%', top: 12, right: '62%' },
+  progressLineDone: { backgroundColor: '#6EE7B7' },
+  closedState: { backgroundColor: '#F8FAFC', borderRadius: 10, padding: 9, alignItems: 'center' },
+  closedStateText: { color: '#64748B', fontSize: 10, fontWeight: '800' },
   summaryRow: { flexDirection: 'row-reverse', gap: 8 },
   summaryCard: { flex: 1, alignItems: 'center', gap: 5, padding: 11, borderRadius: 14 },
   summaryNumber: { fontSize: 20, fontWeight: '800', color: OASIS.colors.ink },

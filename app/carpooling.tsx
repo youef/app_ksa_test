@@ -252,6 +252,31 @@ export default function CarpoolingScreen() {
         <MessageCircle size={16} color={OASIS.colors.primary} />
       </Pressable>
 
+      <View style={styles.schoolHero}>
+        <View style={styles.schoolHeroTop}>
+          <View style={styles.schoolHeroIcon}><GraduationCap size={23} color="#FFFFFF" /></View>
+          <View style={styles.schoolHeroPill}><ShieldCheck size={12} color="#D1FAE5" /><Text style={styles.schoolHeroPillText}>مجتمع الحي</Text></View>
+        </View>
+        <Text style={styles.schoolHeroTitle}>مشوارهم للمدرسة… أقرب وأسهل</Text>
+        <Text style={styles.schoolHeroDesc}>ابحث عن مقعد أو شارك مشوارك مع أسر الحي. اتفقوا على التفاصيل في محادثة خاصة وتابعوا حالة الطلب من لوحة رحلاتك.</Text>
+        <View style={styles.schoolHeroFeatures}>
+          <View style={styles.schoolHeroFeature}><Users size={13} color="#D1FAE5"/><Text style={styles.schoolHeroFeatureText}>مقاعد مشتركة</Text></View>
+          <View style={styles.schoolHeroFeature}><Bell size={13} color="#D1FAE5"/><Text style={styles.schoolHeroFeatureText}>تحديثات الطلب</Text></View>
+          <View style={styles.schoolHeroFeature}><ShieldCheck size={13} color="#D1FAE5"/><Text style={styles.schoolHeroFeatureText}>خصوصية الحي</Text></View>
+        </View>
+      </View>
+
+      <View style={styles.schoolQuickActions}>
+        <Pressable oasisKind="action" style={styles.schoolQuickAction} onPress={() => router.push({ pathname: '/ask', params: { type: 'school_transport' } })}>
+          <View style={styles.schoolQuickIcon}><Plus size={17} color={OASIS.colors.primary}/></View>
+          <View style={{flex:1,gap:2}}><Text style={styles.schoolQuickTitle}>اطلب أو أعلن توصيل</Text><Text style={styles.schoolQuickDesc}>أنشئ طلبك بخطوات بسيطة</Text></View>
+        </Pressable>
+        <Pressable oasisKind="action" style={styles.schoolQuickAction} onPress={() => router.push('/carpooling-dashboard')}>
+          <View style={styles.schoolQuickIcon}><CalendarDays size={17} color={OASIS.colors.primary}/></View>
+          <View style={{flex:1,gap:2}}><Text style={styles.schoolQuickTitle}>متابعة رحلاتي</Text><Text style={styles.schoolQuickDesc}>الحجوزات والطلبات والحالات</Text></View>
+        </Pressable>
+      </View>
+
       {/* Search Input */}
       <View style={styles.searchSection}>
         <View style={styles.searchBar}>
@@ -430,6 +455,21 @@ const styles = StyleSheet.create({
   dashboardShortcutIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: OASIS.colors.surface },
   dashboardShortcutTitle: { fontSize: 12.5, fontWeight: '800', color: OASIS.colors.primary, textAlign: 'right' },
   dashboardShortcutDesc: { fontSize: 10.5, color: OASIS.colors.muted, textAlign: 'right', lineHeight: 16 },
+  schoolHero: { marginHorizontal: 14, marginTop: 12, padding: 17, borderRadius: 22, backgroundColor: '#123B35', gap: 9, overflow: 'hidden' },
+  schoolHeroTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  schoolHeroIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  schoolHeroPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
+  schoolHeroPillText: { color: '#D1FAE5', fontSize: 10, fontWeight: '800' },
+  schoolHeroTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '900', textAlign: 'right', marginTop: 3 },
+  schoolHeroDesc: { color: '#D1E5DF', fontSize: 11, lineHeight: 19, textAlign: 'right' },
+  schoolHeroFeatures: { flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 10, marginTop: 2 },
+  schoolHeroFeature: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
+  schoolHeroFeatureText: { color: '#D1FAE5', fontSize: 9, fontWeight: '700' },
+  schoolQuickActions: { marginHorizontal: 14, marginTop: 9, flexDirection: 'row-reverse', gap: 8 },
+  schoolQuickAction: { flex: 1, minHeight: 67, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: OASIS.colors.surface, borderWidth: 1, borderColor: OASIS.colors.line },
+  schoolQuickIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: OASIS.colors.soft, alignItems: 'center', justifyContent: 'center' },
+  schoolQuickTitle: { color: OASIS.colors.ink, fontSize: 10.5, fontWeight: '800', textAlign: 'right' },
+  schoolQuickDesc: { color: OASIS.colors.muted, fontSize: 9, textAlign: 'right' },
   searchSection: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
   searchBar: {
     flexDirection: 'row-reverse',
