@@ -158,7 +158,8 @@ export default function CarpoolingDashboardScreen() {
       await loadDashboard();
       Alert.alert('تم التحديث', successText);
     } catch (error) {
-      Alert.alert('تعذر تحديث الطلب', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+      const message = error instanceof Error ? error.message : 'حاول مرة أخرى.';
+      Alert.alert('تعذر تحديث الطلب', message.includes('NO_SEATS_AVAILABLE') ? 'اكتملت المقاعد المتاحة لهذا العرض.' : message);
     } finally {
       setBusyId(null);
     }
@@ -296,7 +297,7 @@ export default function CarpoolingDashboardScreen() {
                   <Text style={styles.itemTitle}>{ride.title}</Text>
                   <Text style={styles.muted}>{ride.district || 'الحي'} · {ride.city}</Text>
                 </View>
-                <StatusPill status={ride.status === 'open' ? 'confirmed' : ride.status}/>
+                <StatusPill status={ride.status}/>
               </View>
               <View style={styles.detailRow}><Users size={14} color={OASIS.colors.primary}/><Text style={styles.detailText}>{ride.participants.length} طلب مقعد · {ride.participants.filter(p => p.status === 'pending').length} بانتظار موافقتك</Text></View>
               {ride.participants.length === 0 ? <Text style={styles.muted}>لم تصلك طلبات بعد. ستظهر هنا تلقائياً عند وصولها.</Text> : ride.participants.map(person => (
