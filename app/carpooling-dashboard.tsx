@@ -477,9 +477,9 @@ export default function CarpoolingDashboardScreen() {
                 </Pressable>
               )}
               {ride.status === 'in_progress' && (
-                ride.participants.filter(p => ['confirmed','onboard'].includes(p.status)).length === 0 ? (
+                ride.participants.filter(p => ['pending','confirmed','onboard'].includes(p.status)).length === 0 ? (
                   <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === ride.id} onPress={() => changeRideStatus(ride, 'completed')}><Flag size={15} color="#fff"/><Text style={styles.buttonText}>إنهاء الرحلة</Text></Pressable>
-                ) : <View style={styles.delayNotice}><ShieldCheck size={14} color="#B45309"/><Text style={styles.delayNoticeText}>لا يمكن إنهاء الرحلة قبل تأكيد تسليم جميع الطلاب. المتبقي: {ride.participants.filter(p => ['confirmed','onboard'].includes(p.status)).length}</Text></View>
+                ) : <View style={styles.delayNotice}><ShieldCheck size={14} color="#B45309"/><Text style={styles.delayNoticeText}>لا يمكن إنهاء الرحلة قبل تأكيد تسليم جميع الطلاب. المتبقي: {ride.participants.filter(p => ['pending','confirmed','onboard'].includes(p.status)).length}</Text></View>
               )}
               {['open','accepted'].includes(ride.status) && (
                 <Pressable oasisKind="action" style={styles.secondaryButton} disabled={busyId === ride.id} onPress={() => changeRideStatus(ride, 'cancelled')}>
