@@ -119,7 +119,7 @@ export default function CarpoolingDashboardScreen() {
         participants = data || [];
       }
       const offeredRides = (ownRows || []).filter((row: any) =>
-        /نوع المشاركة:\\s*عرض/.test(row.description || '') || /مقاعد لتوصيل مدرسي/.test(row.title || '')
+        /نوع المشاركة:\s*عرض/.test(row.description || '') || /مقاعد لتوصيل مدرسي/.test(row.title || '')
       );
       setRides(offeredRides.map((row: any) => ({
         ...row,
