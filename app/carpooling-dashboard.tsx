@@ -6,7 +6,7 @@ import { OasisPressable as Pressable, OasisSurface } from '@/components/oasis/Oa
 import { OASIS } from '@/lib/oasis';
 import { supabase } from '@/lib/supabase';
 import { useBottomNavInset } from '@/lib/bottomNav';
-import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck, Sparkles, CalendarDays } from 'lucide-react-native';
+import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck } from 'lucide-react-native';
 
 type Participant = {
   id: string;
