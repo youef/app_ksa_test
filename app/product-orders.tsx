@@ -106,13 +106,13 @@ export default function ProductOrders(){
       </View>
 
       <View accessibilityRole="tablist" style={[styles.tabShell,{borderColor:c.line,backgroundColor:c.surface}]}>
-        <Pressable accessibilityRole="tab" accessibilityState={{selected:mode==='outgoing'}} onPress={()=>changeTab('outgoing')}
+        <Pressable accessibilityRole="tab" accessibilityLabel={'مشترياتي، '+digit(outgoing.length)+' طلب'} accessibilityHint="عرض الطلبات التي اشتريتها" accessibilityState={{selected:mode==='outgoing'}} onPress={()=>changeTab('outgoing')}
           style={[styles.tab,mode==='outgoing'&&{backgroundColor:c.primary}]}>
           <ShoppingBag size={18} color={mode==='outgoing'?'#fff':c.primary}/>
           <Text style={[styles.tabText,{color:mode==='outgoing'?'#fff':c.ink}]} numberOfLines={1}>مشترياتي</Text>
           <Text style={[styles.tabCount,{color:mode==='outgoing'?'#fff':c.muted}]}>{digit(outgoing.length)}</Text>
         </Pressable>
-        <Pressable accessibilityRole="tab" accessibilityState={{selected:mode==='incoming'}} onPress={()=>changeTab('incoming')}
+        <Pressable accessibilityRole="tab" accessibilityLabel={'طلبات العملاء، '+digit(incoming.length)+' طلب'} accessibilityHint="عرض الطلبات الواردة من العملاء" accessibilityState={{selected:mode==='incoming'}} onPress={()=>changeTab('incoming')}
           style={[styles.tab,mode==='incoming'&&{backgroundColor:c.primary}]}>
           <PackageCheck size={18} color={mode==='incoming'?'#fff':c.primary}/>
           <Text style={[styles.tabText,{color:mode==='incoming'?'#fff':c.ink}]} numberOfLines={1}>طلبات العملاء</Text>
@@ -237,7 +237,7 @@ const styles=StyleSheet.create({
   codText:{fontSize:12.5,fontWeight:'800',textAlign:'right',flex:1},
   codAside:{fontSize:11.5,textAlign:'left'},
   tabShell:{padding:4,borderWidth:1,borderRadius:18,flexDirection:'row-reverse',gap:4},
-  tab:{flex:1,minWidth:0,minHeight:46,borderRadius:14,flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:8},
+  tab:{flex:1,minWidth:0,minHeight:48,borderRadius:14,flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:8},
   tabText:{fontSize:13,fontWeight:'800',textAlign:'center',flexShrink:1},
   tabCount:{fontSize:12,fontWeight:'800'},
   summaryRow:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:11},
