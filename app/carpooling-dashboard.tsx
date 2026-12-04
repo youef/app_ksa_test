@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppHeader } from '@/components/shared/AppHeader';
 import { OasisPressable as Pressable, OasisSurface } from '@/components/oasis/OasisPrimitives';
 import { OASIS } from '@/lib/oasis';
 import { supabase } from '@/lib/supabase';
 import { useBottomNavInset } from '@/lib/bottomNav';
-import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck } from 'lucide-react-native';
+import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck, KeyRound, History, AlertTriangle } from 'lucide-react-native';
 
 type Participant = {
   id: string;
@@ -15,6 +15,10 @@ type Participant = {
   seats_booked: number;
   joined_at: string;
   confirmed_at?: string | null;
+  boarded_at?: string | null;
+  handed_over_at?: string | null;
+  pickup_delay_notified_at?: string | null;
+  handover_delay_notified_at?: string | null;
   display_name: string;
 };
 
@@ -35,6 +39,34 @@ type Ride = {
 type MyBooking = Participant & {
   ride: Ride;
 };
+
+type SafetyEvent = { id: string; participant_id: string; event_type: string; created_at: string };
+type SafetyModalState = { mode: 'show' | 'verify'; title: string; participantId: string; codeKind: 'pickup' | 'handover'; code?: string } | null;
+
+const safetyEventLabels: Record<string, string> = {
+  pickup_code_issued: 'تم إصدار رمز الصعود',
+  student_boarded: 'تم التحقق من صعود الطالب',
+  handover_code_issued: 'تم إصدار رمز التسليم',
+  student_handed_over: 'تم التحقق من استلام الطالب',
+  pickup_delay_alerted: 'تنبيه تأخر الصعود',
+  handover_delay_alerted: 'تنبيه تأخر تأكيد التسليم',
+};
+
+function SafetyTimeline({ events }: { events: SafetyEvent[] }) {
+  if (!events.length) return null;
+  return (
+    <View style={styles.timeline}>
+      <View style={styles.timelineHeading}><History size={13} color={OASIS.colors.primary}/><Text style={styles.timelineTitle}>سجل سلامة الرحلة</Text></View>
+      {events.slice(0, 5).map(event => (
+        <View key={event.id} style={styles.timelineRow}>
+          <View style={styles.timelineDot}/>
+          <Text style={styles.timelineText}>{safetyEventLabels[event.event_type] || 'تحديث على الرحلة'}</Text>
+          <Text style={styles.timelineTime}>{new Date(event.created_at).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 const statusMeta: Record<string, { label: string; color: string; bg: string }> = {
   open: { label: 'متاح للطلبات', color: '#047857', bg: '#D1FAE5' },
@@ -90,6 +122,9 @@ export default function CarpoolingDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [safetyModal, setSafetyModal] = useState<SafetyModalState>(null);
+  const [safetyInput, setSafetyInput] = useState('');
+  const [eventsByParticipant, setEventsByParticipant] = useState<Record<string, SafetyEvent[]>>({});
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -102,7 +137,7 @@ export default function CarpoolingDashboardScreen() {
       const userId = authData.user.id;
       const { data: myParticipantRows, error: participantError } = await supabase
         .from('carpool_participants')
-        .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at')
+        .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at,boarded_at,handed_over_at,pickup_delay_notified_at,handover_delay_notified_at')
         .eq('user_id', userId)
         .order('joined_at', { ascending: false });
       if (participantError) throw participantError;
@@ -141,7 +176,7 @@ export default function CarpoolingDashboardScreen() {
       if (ownIds.length) {
         const { data, error } = await supabase
           .from('carpool_participants')
-          .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at,profiles:user_id(display_name)')
+          .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at,boarded_at,handed_over_at,pickup_delay_notified_at,handover_delay_notified_at,profiles:user_id(display_name)')
           .in('carpool_request_id', ownIds)
           .order('joined_at', { ascending: false });
         if (error) throw error;
@@ -157,6 +192,25 @@ export default function CarpoolingDashboardScreen() {
           display_name: person.profiles?.display_name || 'راكب من الحي',
         })),
       })));
+      const participantIds = [...new Set([
+        ...(myParticipantRows || []).map((row: any) => row.id),
+        ...participants.map((row: any) => row.id),
+      ])];
+      if (participantIds.length) {
+        const { data: safetyEvents, error: eventsError } = await supabase
+          .from('carpool_safety_events')
+          .select('id,participant_id,event_type,created_at')
+          .in('participant_id', participantIds)
+          .order('created_at', { ascending: false });
+        if (eventsError) throw eventsError;
+        const grouped: Record<string, SafetyEvent[]> = {};
+        (safetyEvents || []).forEach((event: SafetyEvent) => {
+          grouped[event.participant_id] = [...(grouped[event.participant_id] || []), event];
+        });
+        setEventsByParticipant(grouped);
+      } else {
+        setEventsByParticipant({});
+      }
     } catch (error) {
       console.warn('Carpool dashboard load failed:', error);
       Alert.alert('تعذر تحميل لوحة الرحلات', error instanceof Error ? error.message : 'حاول تحديث الصفحة.');
@@ -192,6 +246,51 @@ export default function CarpoolingDashboardScreen() {
     } finally {
       setBusyId(null);
     }
+  };
+
+
+  const issueSafetyCode = async (participantId: string, codeKind: 'pickup' | 'handover') => {
+    if (busyId) return;
+    setBusyId(participantId);
+    try {
+      const { data, error } = await supabase.rpc('carpool_issue_safety_code', { p_participant_id: participantId, p_code_kind: codeKind });
+      if (error) throw error;
+      setSafetyInput('');
+      setSafetyModal({ mode: 'show', title: codeKind === 'pickup' ? 'رمز صعود الطالب' : 'رمز تسليم الطالب', participantId, codeKind, code: String(data) });
+      await loadDashboard();
+    } catch (error) {
+      Alert.alert('تعذر إنشاء الرمز', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+    } finally { setBusyId(null); }
+  };
+
+  const verifySafetyCode = async () => {
+    if (!safetyModal || safetyModal.mode !== 'verify' || safetyInput.trim().length !== 8) {
+      Alert.alert('تحقق من الرمز', 'أدخل الرمز المكوّن من 8 أحرف.');
+      return;
+    }
+    setBusyId(safetyModal.participantId);
+    try {
+      const { data, error } = await supabase.rpc('carpool_verify_safety_code', {
+        p_participant_id: safetyModal.participantId, p_code_kind: safetyModal.codeKind, p_code: safetyInput.trim().toUpperCase(),
+      });
+      if (error) throw error;
+      if (!data) {
+        Alert.alert('الرمز غير صحيح', 'تأكد من الرمز أو اطلب رمزاً جديداً. تنتهي صلاحيته خلال 15 دقيقة وبعد 5 محاولات يلزم إصدار رمز جديد.');
+        return;
+      }
+      const kind = safetyModal.codeKind;
+      setSafetyModal(null);
+      setSafetyInput('');
+      await loadDashboard();
+      Alert.alert('تم التحقق بنجاح', kind === 'pickup' ? 'تم تسجيل صعود الطالب وإشعار ولي الأمر.' : 'تم تسجيل استلام الطالب وإشعار مقدم التوصيل.');
+    } catch (error) {
+      Alert.alert('تعذر التحقق', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+    } finally { setBusyId(null); }
+  };
+
+  const openSafetyVerifier = (participantId: string, codeKind: 'pickup' | 'handover') => {
+    setSafetyInput('');
+    setSafetyModal({ mode: 'verify', title: codeKind === 'pickup' ? 'التحقق من رمز الصعود' : 'تأكيد استلام الطالب', participantId, codeKind });
   };
 
   const changeRideStatus = async (ride: Ride, status: string) => {
@@ -284,17 +383,17 @@ export default function CarpoolingDashboardScreen() {
               <View style={styles.detailRow}><MapPin size={14} color={OASIS.colors.muted}/><Text style={styles.detailText}>{item.ride.district || 'الحي'} · {item.ride.city}</Text></View>
               <View style={styles.detailRow}><Clock size={14} color={OASIS.colors.muted}/><Text style={styles.detailText}>أرسلت الطلب: {new Date(item.joined_at).toLocaleString('ar-SA')}</Text></View>\n              <TripProgress status={item.status} />
               {item.status === 'confirmed' && (
-                <View style={styles.actionRow}>
-                  <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === item.id} onPress={() => changeParticipantStatus(item, 'onboard', 'تم تسجيل صعودك، وسيصل إشعار لمقدم الرحلة.')}>
-                    <CheckCircle2 size={15} color="#fff"/><Text style={styles.buttonText}>تأكيد صعودي</Text>
-                  </Pressable>
+                <View style={styles.safetyAction}>
+                  <KeyRound size={17} color={OASIS.colors.primary}/>
+                  <View style={{ flex: 1, gap: 3 }}><Text style={styles.safetyActionTitle}>رمز صعود الطالب</Text><Text style={styles.muted}>أنشئ رمزاً مؤقتاً وشاركه مع السائق عند الصعود.</Text></View>
+                  <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === item.id} onPress={() => issueSafetyCode(item.id, 'pickup')}><Text style={styles.buttonText}>إنشاء الرمز</Text></Pressable>
                 </View>
               )}
               {item.status === 'onboard' && (
-                <View style={styles.actionRow}>
-                  <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === item.id} onPress={() => changeParticipantStatus(item, 'completed', 'تم تسجيل وصولك وإشعار مقدم الرحلة.')}>
-                    <Flag size={15} color="#fff"/><Text style={styles.buttonText}>تأكيد الوصول</Text>
-                  </Pressable>
+                <View style={styles.safetyAction}>
+                  <ShieldCheck size={17} color={OASIS.colors.primary}/>
+                  <View style={{ flex: 1, gap: 3 }}><Text style={styles.safetyActionTitle}>تأكيد استلام الطالب</Text><Text style={styles.muted}>أدخل رمز التسليم الذي أنشأه مقدم التوصيل.</Text></View>
+                  <Pressable oasisKind="action" style={styles.primaryButton} onPress={() => openSafetyVerifier(item.id, 'handover')}><Text style={styles.buttonText}>إدخال الرمز</Text></Pressable>
                 </View>
               )}
               {['pending','confirmed'].includes(item.status) && (
@@ -339,6 +438,8 @@ export default function CarpoolingDashboardScreen() {
                     </View>
                     <StatusPill status={person.status}/>
                   </View>
+                  <SafetyTimeline events={eventsByParticipant[person.id] || []} />
+                  {(person.pickup_delay_notified_at || person.handover_delay_notified_at) && <View style={styles.delayNotice}><AlertTriangle size={14} color="#B45309"/><Text style={styles.delayNoticeText}>تنبيه: يوجد تأخير يحتاج متابعة</Text></View>}
                   {person.status === 'pending' && (
                     <View style={styles.actionRow}>
                       <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === person.id} onPress={() => changeParticipantStatus(person, 'confirmed', 'تم قبول طلب المقعد وإشعار الراكب.')}>
@@ -349,9 +450,23 @@ export default function CarpoolingDashboardScreen() {
                       </Pressable>
                     </View>
                   )}
-                  {['confirmed','onboard'].includes(person.status) && (
+                  {person.status === 'confirmed' && (
+                    <View style={styles.safetyAction}>
+                      <KeyRound size={16} color={OASIS.colors.primary}/>
+                      <Text style={[styles.safetyActionTitle, { flex: 1 }]}>تحقق من رمز الصعود</Text>
+                      <Pressable oasisKind="action" style={styles.primaryButton} onPress={() => openSafetyVerifier(person.id, 'pickup')}><Text style={styles.buttonText}>تحقق</Text></Pressable>
+                    </View>
+                  )}
+                  {person.status === 'onboard' && (
+                    <View style={styles.safetyAction}>
+                      <ShieldCheck size={16} color={OASIS.colors.primary}/>
+                      <Text style={[styles.safetyActionTitle, { flex: 1 }]}>إنشاء رمز التسليم</Text>
+                      <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === person.id} onPress={() => issueSafetyCode(person.id, 'handover')}><Text style={styles.buttonText}>إنشاء الرمز</Text></Pressable>
+                    </View>
+                  )}
+                  {['confirmed','onboard','completed'].includes(person.status) && (
                     <Pressable oasisKind="action" style={styles.secondaryButton} onPress={() => openChat(person.user_id)}>
-                      <MessageCircle size={15} color={OASIS.colors.primary}/><Text style={styles.secondaryText}>مراسلة الراكب</Text>
+                      <MessageCircle size={15} color={OASIS.colors.primary}/><Text style={styles.secondaryText}>مراسلة ولي الأمر</Text>
                     </Pressable>
                   )}
                 </View>
@@ -362,9 +477,9 @@ export default function CarpoolingDashboardScreen() {
                 </Pressable>
               )}
               {ride.status === 'in_progress' && (
-                <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === ride.id} onPress={() => changeRideStatus(ride, 'completed')}>
-                  <Flag size={15} color="#fff"/><Text style={styles.buttonText}>إنهاء الرحلة</Text>
-                </Pressable>
+                ride.participants.filter(p => ['pending','confirmed','onboard'].includes(p.status)).length === 0 ? (
+                  <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === ride.id} onPress={() => changeRideStatus(ride, 'completed')}><Flag size={15} color="#fff"/><Text style={styles.buttonText}>إنهاء الرحلة</Text></Pressable>
+                ) : <View style={styles.delayNotice}><ShieldCheck size={14} color="#B45309"/><Text style={styles.delayNoticeText}>لا يمكن إنهاء الرحلة قبل تأكيد تسليم جميع الطلاب. المتبقي: {ride.participants.filter(p => ['pending','confirmed','onboard'].includes(p.status)).length}</Text></View>
               )}
               {['open','accepted'].includes(ride.status) && (
                 <Pressable oasisKind="action" style={styles.secondaryButton} disabled={busyId === ride.id} onPress={() => changeRideStatus(ride, 'cancelled')}>
@@ -377,8 +492,33 @@ export default function CarpoolingDashboardScreen() {
         <Pressable oasisKind="action" style={styles.refreshButton} onPress={onRefresh}>
           <RefreshCw size={15} color={OASIS.colors.primary}/><Text style={styles.secondaryText}>تحديث الحالات</Text>
         </Pressable>
-        <Text style={styles.footnote}>تأكيدات الصعود والوصول هي إقرارات من المستخدمين وليست تحققاً آلياً من الموقع الجغرافي.</Text>
+        <Text style={styles.footnote}>يُستخدم رمز مؤقت لمطابقة الاستلام والتسليم. لا يتم تتبع الموقع الجغرافي، ويجب على ولي الأمر والسائق التأكد من هوية الطرف الآخر مباشرة.</Text>
       </ScrollView>
+      <Modal visible={!!safetyModal} transparent animationType="fade" onRequestClose={() => setSafetyModal(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIcon}><ShieldCheck size={25} color={OASIS.colors.primary}/></View>
+            <Text style={styles.modalTitle}>{safetyModal?.title}</Text>
+            {safetyModal?.mode === 'show' ? (
+              <>
+                <Text style={styles.modalHint}>رمز لمرة واحدة، صالح لمدة 15 دقيقة. لا تشاركه إلا مع الطرف المسؤول عن خطوة الاستلام أو التسليم.</Text>
+                <Text selectable style={styles.safetyCode}>{safetyModal.code}</Text>
+                <Text style={styles.modalHint}>بعد استخدامه يصبح غير صالح تلقائياً.</Text>
+                <Pressable oasisKind="action" style={styles.primaryButton} onPress={() => setSafetyModal(null)}><Text style={styles.buttonText}>تم، إغلاق</Text></Pressable>
+              </>
+            ) : (
+              <>
+                <Text style={styles.modalHint}>أدخل الرمز المكوّن من 8 أحرف الذي يعرضه الطرف الآخر. بعد 5 محاولات يلزم إصدار رمز جديد.</Text>
+                <TextInput value={safetyInput} onChangeText={value => setSafetyInput(value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 8))} placeholder="XXXXXXXX" autoCapitalize="characters" autoCorrect={false} maxLength={8} style={styles.codeInput} textAlign="center"/>
+                <View style={styles.actionRow}>
+                  <Pressable oasisKind="action" style={styles.secondaryButton} onPress={() => setSafetyModal(null)}><Text style={styles.secondaryText}>إلغاء</Text></Pressable>
+                  <Pressable oasisKind="action" style={styles.primaryButton} disabled={busyId === safetyModal?.participantId || safetyInput.length !== 8} onPress={verifySafetyCode}><Text style={styles.buttonText}>تحقق وتأكيد</Text></Pressable>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -442,4 +582,22 @@ const styles = StyleSheet.create({
   passengerName: { fontSize: 12, color: OASIS.colors.ink, fontWeight: '700', textAlign: 'right' },
   refreshButton: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 10 },
   footnote: { fontSize: 10, color: OASIS.colors.muted, lineHeight: 17, textAlign: 'center', paddingHorizontal: 8 },
+  safetyAction: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', borderWidth: 1, borderRadius: 12, padding: 10 },
+  safetyActionTitle: { color: OASIS.colors.ink, fontSize: 11, fontWeight: '800', textAlign: 'right' },
+  timeline: { backgroundColor: '#F8FAFC', borderRadius: 11, padding: 10, gap: 7 },
+  timelineHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  timelineTitle: { color: OASIS.colors.ink, fontSize: 10, fontWeight: '800' },
+  timelineRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  timelineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: OASIS.colors.primary },
+  timelineText: { flex: 1, color: OASIS.colors.ink, fontSize: 10, textAlign: 'right' },
+  timelineTime: { color: OASIS.colors.muted, fontSize: 9 },
+  delayNotice: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7, backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1, padding: 9, borderRadius: 10 },
+  delayNoticeText: { flex: 1, color: '#92400E', fontSize: 10, lineHeight: 16, textAlign: 'right' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', alignItems: 'center', padding: 22 },
+  modalCard: { width: '100%', maxWidth: 390, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, gap: 12, alignItems: 'center' },
+  modalIcon: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center' },
+  modalTitle: { color: OASIS.colors.ink, fontSize: 17, fontWeight: '900', textAlign: 'center' },
+  modalHint: { color: OASIS.colors.muted, fontSize: 11, lineHeight: 18, textAlign: 'center' },
+  safetyCode: { color: '#064E3B', fontSize: 28, fontWeight: '900', letterSpacing: 5, backgroundColor: '#ECFDF5', borderRadius: 13, paddingHorizontal: 18, paddingVertical: 12, overflow: 'hidden' },
+  codeInput: { width: '100%', backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: OASIS.colors.line, borderRadius: 12, padding: 14, fontSize: 22, fontWeight: '900', letterSpacing: 5, color: OASIS.colors.ink },
 });
