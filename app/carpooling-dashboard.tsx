@@ -37,6 +37,9 @@ type MyBooking = Participant & {
 };
 
 const statusMeta: Record<string, { label: string; color: string; bg: string }> = {
+  open: { label: 'متاح للطلبات', color: '#047857', bg: '#D1FAE5' },
+  accepted: { label: 'تم قبول العرض', color: '#047857', bg: '#D1FAE5' },
+  in_progress: { label: 'الرحلة جارية', color: '#1D4ED8', bg: '#DBEAFE' },
   pending: { label: 'بانتظار موافقة السائق', color: '#92400E', bg: '#FEF3C7' },
   confirmed: { label: 'تم تأكيد المقعد', color: '#047857', bg: '#D1FAE5' },
   onboard: { label: 'تم تأكيد الصعود', color: '#1D4ED8', bg: '#DBEAFE' },
@@ -115,7 +118,10 @@ export default function CarpoolingDashboardScreen() {
         if (error) throw error;
         participants = data || [];
       }
-      setRides((ownRows || []).map((row: any) => ({
+      const offeredRides = (ownRows || []).filter((row: any) =>
+        /نوع المشاركة:\\s*عرض/.test(row.description || '') || /مقاعد لتوصيل مدرسي/.test(row.title || '')
+      );
+      setRides(offeredRides.map((row: any) => ({
         ...row,
         participants: participants.filter((person: any) => person.carpool_request_id === row.id).map((person: any) => ({
           ...person,
