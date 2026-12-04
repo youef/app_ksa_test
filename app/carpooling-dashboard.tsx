@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppHeader } from '@/components/shared/AppHeader';
 import { OasisPressable as Pressable, OasisSurface } from '@/components/oasis/OasisPrimitives';
 import { OASIS } from '@/lib/oasis';
 import { supabase } from '@/lib/supabase';
 import { useBottomNavInset } from '@/lib/bottomNav';
-import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck } from 'lucide-react-native';
+import { Car, Users, Clock, MapPin, GraduationCap, CheckCircle2, XCircle, Bell, RefreshCw, MessageCircle, Play, Flag, UserRound, ShieldCheck, KeyRound, History, AlertTriangle } from 'lucide-react-native';
 
 type Participant = {
   id: string;
@@ -15,6 +15,10 @@ type Participant = {
   seats_booked: number;
   joined_at: string;
   confirmed_at?: string | null;
+  boarded_at?: string | null;
+  handed_over_at?: string | null;
+  pickup_delay_notified_at?: string | null;
+  handover_delay_notified_at?: string | null;
   display_name: string;
 };
 
@@ -35,6 +39,34 @@ type Ride = {
 type MyBooking = Participant & {
   ride: Ride;
 };
+
+type SafetyEvent = { id: string; participant_id: string; event_type: string; created_at: string };
+type SafetyModalState = { mode: 'show' | 'verify'; title: string; participantId: string; codeKind: 'pickup' | 'handover'; code?: string } | null;
+
+const safetyEventLabels: Record<string, string> = {
+  pickup_code_issued: 'تم إصدار رمز الصعود',
+  student_boarded: 'تم التحقق من صعود الطالب',
+  handover_code_issued: 'تم إصدار رمز التسليم',
+  student_handed_over: 'تم التحقق من استلام الطالب',
+  pickup_delay_alerted: 'تنبيه تأخر الصعود',
+  handover_delay_alerted: 'تنبيه تأخر تأكيد التسليم',
+};
+
+function SafetyTimeline({ events }: { events: SafetyEvent[] }) {
+  if (!events.length) return null;
+  return (
+    <View style={styles.timeline}>
+      <View style={styles.timelineHeading}><History size={13} color={OASIS.colors.primary}/><Text style={styles.timelineTitle}>سجل سلامة الرحلة</Text></View>
+      {events.slice(0, 5).map(event => (
+        <View key={event.id} style={styles.timelineRow}>
+          <View style={styles.timelineDot}/>
+          <Text style={styles.timelineText}>{safetyEventLabels[event.event_type] || 'تحديث على الرحلة'}</Text>
+          <Text style={styles.timelineTime}>{new Date(event.created_at).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 const statusMeta: Record<string, { label: string; color: string; bg: string }> = {
   open: { label: 'متاح للطلبات', color: '#047857', bg: '#D1FAE5' },
@@ -90,6 +122,9 @@ export default function CarpoolingDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [safetyModal, setSafetyModal] = useState<SafetyModalState>(null);
+  const [safetyInput, setSafetyInput] = useState('');
+  const [eventsByParticipant, setEventsByParticipant] = useState<Record<string, SafetyEvent[]>>({});
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -102,7 +137,7 @@ export default function CarpoolingDashboardScreen() {
       const userId = authData.user.id;
       const { data: myParticipantRows, error: participantError } = await supabase
         .from('carpool_participants')
-        .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at')
+        .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at,boarded_at,handed_over_at,pickup_delay_notified_at,handover_delay_notified_at')
         .eq('user_id', userId)
         .order('joined_at', { ascending: false });
       if (participantError) throw participantError;
@@ -141,7 +176,7 @@ export default function CarpoolingDashboardScreen() {
       if (ownIds.length) {
         const { data, error } = await supabase
           .from('carpool_participants')
-          .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at,profiles:user_id(display_name)')
+          .select('id,carpool_request_id,user_id,status,seats_booked,joined_at,confirmed_at,boarded_at,handed_over_at,pickup_delay_notified_at,handover_delay_notified_at,profiles:user_id(display_name)')
           .in('carpool_request_id', ownIds)
           .order('joined_at', { ascending: false });
         if (error) throw error;
@@ -157,6 +192,25 @@ export default function CarpoolingDashboardScreen() {
           display_name: person.profiles?.display_name || 'راكب من الحي',
         })),
       })));
+      const participantIds = [...new Set([
+        ...(myParticipantRows || []).map((row: any) => row.id),
+        ...participants.map((row: any) => row.id),
+      ])];
+      if (participantIds.length) {
+        const { data: safetyEvents, error: eventsError } = await supabase
+          .from('carpool_safety_events')
+          .select('id,participant_id,event_type,created_at')
+          .in('participant_id', participantIds)
+          .order('created_at', { ascending: false });
+        if (eventsError) throw eventsError;
+        const grouped: Record<string, SafetyEvent[]> = {};
+        (safetyEvents || []).forEach((event: SafetyEvent) => {
+          grouped[event.participant_id] = [...(grouped[event.participant_id] || []), event];
+        });
+        setEventsByParticipant(grouped);
+      } else {
+        setEventsByParticipant({});
+      }
     } catch (error) {
       console.warn('Carpool dashboard load failed:', error);
       Alert.alert('تعذر تحميل لوحة الرحلات', error instanceof Error ? error.message : 'حاول تحديث الصفحة.');
@@ -192,6 +246,51 @@ export default function CarpoolingDashboardScreen() {
     } finally {
       setBusyId(null);
     }
+  };
+
+
+  const issueSafetyCode = async (participantId: string, codeKind: 'pickup' | 'handover') => {
+    if (busyId) return;
+    setBusyId(participantId);
+    try {
+      const { data, error } = await supabase.rpc('carpool_issue_safety_code', { p_participant_id: participantId, p_code_kind: codeKind });
+      if (error) throw error;
+      setSafetyInput('');
+      setSafetyModal({ mode: 'show', title: codeKind === 'pickup' ? 'رمز صعود الطالب' : 'رمز تسليم الطالب', participantId, codeKind, code: String(data) });
+      await loadDashboard();
+    } catch (error) {
+      Alert.alert('تعذر إنشاء الرمز', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+    } finally { setBusyId(null); }
+  };
+
+  const verifySafetyCode = async () => {
+    if (!safetyModal || safetyModal.mode !== 'verify' || safetyInput.trim().length !== 8) {
+      Alert.alert('تحقق من الرمز', 'أدخل الرمز المكوّن من 8 أحرف.');
+      return;
+    }
+    setBusyId(safetyModal.participantId);
+    try {
+      const { data, error } = await supabase.rpc('carpool_verify_safety_code', {
+        p_participant_id: safetyModal.participantId, p_code_kind: safetyModal.codeKind, p_code: safetyInput.trim().toUpperCase(),
+      });
+      if (error) throw error;
+      if (!data) {
+        Alert.alert('الرمز غير صحيح', 'تأكد من الرمز أو اطلب رمزاً جديداً. تنتهي صلاحيته خلال 15 دقيقة وبعد 5 محاولات يلزم إصدار رمز جديد.');
+        return;
+      }
+      const kind = safetyModal.codeKind;
+      setSafetyModal(null);
+      setSafetyInput('');
+      await loadDashboard();
+      Alert.alert('تم التحقق بنجاح', kind === 'pickup' ? 'تم تسجيل صعود الطالب وإشعار ولي الأمر.' : 'تم تسجيل استلام الطالب وإشعار مقدم التوصيل.');
+    } catch (error) {
+      Alert.alert('تعذر التحقق', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+    } finally { setBusyId(null); }
+  };
+
+  const openSafetyVerifier = (participantId: string, codeKind: 'pickup' | 'handover') => {
+    setSafetyInput('');
+    setSafetyModal({ mode: 'verify', title: codeKind === 'pickup' ? 'التحقق من رمز الصعود' : 'تأكيد استلام الطالب', participantId, codeKind });
   };
 
   const changeRideStatus = async (ride: Ride, status: string) => {
