@@ -1,7 +1,9 @@
 import { OasisPressable as Pressable, OasisSurface } from '@/components/oasis/OasisPrimitives';
 import { OASIS } from '@/lib/oasis';
 import { useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Location from 'expo-location';
+import { supabase } from '@/lib/supabase';
 import { router } from 'expo-router';
 import { AppHeader } from '@/components/shared/AppHeader';
 import { useBottomNavInset } from '@/lib/bottomNav';
@@ -13,10 +15,72 @@ const GREEN = '#087F5B';
 export default function SafetyCenterScreen() {
   const bottomNavInset = useBottomNavInset();
   const [expanded, setExpanded] = useState<number | null>(0);
+  const [sosSending, setSosSending] = useState(false);
 
   const open = async (url: string) => {
     try { await Linking.openURL(url); }
     catch { Alert.alert('تعذّر الفتح', 'لم نتمكن من فتح هذا الخيار على جهازك.'); }
+  };
+
+  const submitEmergencyAlert = async (shareLocation: boolean) => {
+    if (sosSending) return;
+    setSosSending(true);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error('انتهت جلسة الدخول. سجّل الدخول ثم أعد المحاولة.');
+
+      let coords: { latitude: number; longitude: number } | null = null;
+      if (shareLocation) {
+        try {
+          let permission = await Location.getForegroundPermissionsAsync();
+          if (!permission.granted) permission = await Location.requestForegroundPermissionsAsync();
+          if (permission.granted) {
+            const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+            coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+          }
+        } catch {
+          // The emergency request can still be recorded without location.
+        }
+      }
+
+      const { error } = await supabase.from('family_emergency_alerts').insert({
+        user_id: authData.user.id,
+        alert_type: 'family_sos',
+        title: 'طلب استغاثة',
+        description: 'طلب استغاثة من مركز الأمان',
+        status: 'active',
+        location_lat: coords?.latitude ?? null,
+        location_lng: coords?.longitude ?? null,
+        location_shared: Boolean(coords),
+      });
+      if (error) throw error;
+
+      Alert.alert(
+        'تم تسجيل طلب الاستغاثة',
+        coords
+          ? 'تم حفظ طلب الاستغاثة في سجلّك الخاص مع موقعك بعد موافقتك. لم يتم إرسال بلاغ رسمي أو إشعار لجهات اتصال خارجية.'
+          : 'تم حفظ طلب الاستغاثة في سجلّك الخاص دون مشاركة الموقع. لم يتم إرسال بلاغ رسمي أو إشعار لجهات اتصال خارجية.',
+        [{ text: 'حسنًا' }],
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'تعذر تسجيل طلب الاستغاثة. حاول مرة أخرى.';
+      Alert.alert('تعذر إرسال الطلب', message);
+    } finally {
+      setSosSending(false);
+    }
+  };
+
+  const confirmEmergencyAlert = () => {
+    if (sosSending) return;
+    Alert.alert(
+      'تأكيد طلب الاستغاثة',
+      'سيتم تسجيل طلب استغاثة خاص في حسابك. اختر إن كنت ترغب في إرفاق موقعك الحالي. لن تتم مشاركة الموقع دون إذنك.',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        { text: 'إرسال بدون موقعي', onPress: () => { void submitEmergencyAlert(false); } },
+        { text: 'إرفاق موقعي وإرسال', onPress: () => { void submitEmergencyAlert(true); } },
+      ],
+    );
   };
 
   const items = [
@@ -76,11 +140,25 @@ export default function SafetyCenterScreen() {
             <View style={styles.emergencyIcon}><Siren size={21} color={OASIS.colors.danger} /></View>
             <View style={{flex:1,gap:3}}>
               <Text style={styles.emergencyTitle}>حالة طارئة؟</Text>
-              <Text style={styles.emergencyDesc}>إذا كان هناك خطر فوري على الحياة أو السلامة، تواصل مع خدمات الطوارئ الرسمية في منطقتك.</Text>
+              <Text style={styles.emergencyDesc}>سجّل طلب استغاثة خاصًا بحسابك، ويمكنك اختيار إرفاق موقعك بعد التأكيد.</Text>
             </View>
           </View>
-          <Pressable oasisKind="action" onPress={() => open('tel:911')} style={styles.emergencyButton}><Phone size={16} color={OASIS.colors.surface}/><Text style={styles.emergencyButtonText}>الاتصال بالطوارئ · 911</Text></Pressable>
-          <Text style={styles.disclaimer}>لا تستخدم البلاغ داخل التطبيق بدلًا من الاتصال بالطوارئ عند وجود خطر فوري. قد يختلف رقم الطوارئ حسب المنطقة والخدمة.</Text>
+          <Pressable
+            oasisKind="action"
+            disabled={sosSending}
+            onPress={confirmEmergencyAlert}
+            style={[styles.sosButton, sosSending && { opacity: 0.65 }]}
+            accessibilityRole="button"
+            accessibilityLabel="استغاثة للطوارئ مع تأكيد"
+          >
+            <Siren size={18} color={OASIS.colors.surface}/>
+            <Text style={styles.emergencyButtonText}>{sosSending ? 'جارٍ تسجيل الاستغاثة…' : 'استغاثة للطوارئ'}</Text>
+          </Pressable>
+          <Pressable oasisKind="action" onPress={() => open('tel:911')} style={styles.emergencyButton}>
+            <Phone size={16} color={OASIS.colors.surface}/>
+            <Text style={styles.emergencyButtonText}>الاتصال بالطوارئ · 911</Text>
+          </Pressable>
+          <Text style={styles.disclaimer}>طلب الاستغاثة يُحفظ في سجل خاص ولا يرسل تلقائيًا إشعارًا لأشخاص آخرين أو بلاغًا للجهات الرسمية. عند وجود خطر فوري، اتصل بخدمات الطوارئ مباشرة.</Text>
         </OasisSurface>
 
         <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.policyRow}>
@@ -133,6 +211,7 @@ const styles = StyleSheet.create({
   emergencyIcon:{width:42,height:42,borderRadius:14,backgroundColor:'#FEE2E2',alignItems:'center',justifyContent:'center'},
   emergencyTitle:{fontSize:14,fontWeight:'700',color:'#991B1B',textAlign:'right'},
   emergencyDesc:{fontSize:11.5,color:'#7F1D1D',textAlign:'right',lineHeight:18},
+  sosButton:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:'#B91C1C',paddingVertical:13,borderRadius:13},
   emergencyButton:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:OASIS.colors.danger,paddingVertical:12,borderRadius:13},
   emergencyButtonText:{color:OASIS.colors.surface,fontWeight:'700',fontSize:12.5},
   disclaimer:{fontSize:11,color:'#991B1B',lineHeight:18,textAlign:'right'},
