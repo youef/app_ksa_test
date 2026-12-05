@@ -1,0 +1,24 @@
+name: Profile neighbor badges responsive UX
+on:
+  pull_request:
+    paths:
+      - 'components/profile/NeighborBadgesCard.tsx'
+      - 'tests/profileNeighborBadgesResponsive.test.cjs'
+      - '.github/workflows/profile-neighbor-badges-ux.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+jobs:
+  profile-neighbor-badges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run export:web
+      - run: node --test tests/profileNeighborBadgesResponsive.test.cjs
