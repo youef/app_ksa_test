@@ -1,0 +1,39 @@
+name: Profile contact settings UX checks
+
+on:
+  pull_request:
+    paths:
+      - components/profile/ProfileContactSettings.tsx
+      - tests/profileContact.test.cjs
+      - tests/profileContactSettingsDesign.test.cjs
+      - docs/design/profile-contact-settings-loading-2026-11-29.md
+      - .github/workflows/profile-contact-settings-ux.yml
+  push:
+    branches:
+      - design/profile-contact-settings-loading-20261129
+    paths:
+      - components/profile/ProfileContactSettings.tsx
+      - tests/profileContact.test.cjs
+      - tests/profileContactSettingsDesign.test.cjs
+      - docs/design/profile-contact-settings-loading-2026-11-29.md
+      - .github/workflows/profile-contact-settings-ux.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run export:web
+      - run: node --test tests/profileContact.test.cjs tests/profileContactSettingsDesign.test.cjs
