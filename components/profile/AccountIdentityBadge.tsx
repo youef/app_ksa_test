@@ -230,6 +230,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexShrink: 1,
     gap: 6,
     borderWidth: 1,
     borderRadius: 999,
@@ -245,6 +247,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'right',
+    flexShrink: 1,
   },
   badgeTextCompact: {
     fontSize: 11,

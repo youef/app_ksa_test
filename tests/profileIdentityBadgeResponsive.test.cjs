@@ -1,0 +1,11 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, '../components/profile/AccountIdentityBadge.tsx'), 'utf8');
+const badge = source.match(/badge: \{([\s\S]*?)\n  \},/);
+const label = source.match(/badgeText: \{([\s\S]*?)\n  \},/);
+if (!badge || !label) throw new Error('Identity badge styles were not found');
+if (!badge[1].includes("maxWidth: '100%'")) throw new Error('Badge must stay within its parent width');
+if (!badge[1].includes('flexShrink: 1')) throw new Error('Badge must be allowed to shrink');
+if (!label[1].includes('flexShrink: 1')) throw new Error('Long identity labels must wrap instead of overflowing');
+if (!badge[1].includes("flexDirection: 'row-reverse'")) throw new Error('RTL badge order must be preserved');
+console.log('Profile identity badge responsive checks passed (4 assertions).');
