@@ -1,0 +1,37 @@
+name: Market cart recovery UX checks
+
+on:
+  pull_request:
+    paths:
+      - app/market-cart.tsx
+      - tests/marketCartScreenRecovery.test.cjs
+      - docs/design/market-cart-load-failure-empty-state-2026-12-02.md
+      - .github/workflows/market-cart-recovery-ux.yml
+  push:
+    branches:
+      - design/market-cart-load-failure-empty-state-20261202
+    paths:
+      - app/market-cart.tsx
+      - tests/marketCartScreenRecovery.test.cjs
+      - docs/design/market-cart-load-failure-empty-state-2026-12-02.md
+      - .github/workflows/market-cart-recovery-ux.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run export:web
+      - run: node --test tests/marketCartScreenRecovery.test.cjs tests/marketCart.test.cjs
