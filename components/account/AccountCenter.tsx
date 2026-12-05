@@ -1465,8 +1465,20 @@ function HubTabButton({ active, label, Icon, onPress }: { active: boolean; label
   const {colors} = useTheme();
   const styles = useMemo(() => createStyles(colors),[colors]);
   return (
-    <Pressable oasisKind="plain" accessibilityRole="tab" accessibilityState={{selected:active}} style={[styles.tabButton, active && styles.tabButtonActive]} onPress={onPress}>
-      <Icon size={17} color={active ? colors.primary : colors.muted} />
+    <Pressable
+      oasisKind="plain"
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityHint={`يفتح قسم ${label}`}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.tabButton,
+        active && styles.tabButtonActive,
+        pressed && styles.tabButtonPressed,
+      ]}
+      onPress={onPress}
+    >
+      <Icon size={18} color={active ? colors.primary : colors.muted} />
       <Text style={[styles.tabButtonText, active && styles.tabButtonTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -1653,10 +1665,11 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) => StyleShe
   statValue: { color: colors.ink, fontSize: 16, fontWeight: '700' },
   statLabel: { color: colors.muted, fontSize: 11, fontWeight: '700', marginTop: 2 },
   tabs: { flexDirection:'row-reverse',backgroundColor:colors.surface,borderRadius:14,padding:4,borderWidth:1,borderColor:colors.line,gap:4 },
-  tabButton: { flex: 1, minWidth: 0, minHeight: 42, borderRadius: 10, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabButton: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 4, borderRadius: 10, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3 },
   tabButtonActive: { backgroundColor: colors.soft, borderWidth: 1, borderColor: colors.primary + '36' },
-  tabButtonText: { color: colors.muted, fontSize: 10.5, fontWeight: '700' },
-  tabButtonTextActive: { color: colors.primary },
+  tabButtonPressed: { opacity: 0.82 },
+  tabButtonText: { color: colors.muted, fontSize: 11.5, lineHeight: 16, fontWeight: '700', textAlign: 'center' },
+  tabButtonTextActive: { color: colors.primary, fontWeight: '800' },
   stack: { gap: 11 },
   businessSummary: { borderRadius: 14, padding: 14, gap: 5 },
   businessSummaryTitle: { color: colors.ink, fontSize: 13, fontWeight: '800', textAlign: 'right' },
