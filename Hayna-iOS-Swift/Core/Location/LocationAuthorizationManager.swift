@@ -2,7 +2,7 @@ import Foundation
 import CoreLocation
 import Combine
 
-struct VerifiedHaynaLocation: Equatable {
+struct ResolvedHaynaLocation: Equatable {
     let region: String
     let city: String
     let district: String
@@ -13,13 +13,12 @@ struct VerifiedHaynaLocation: Equatable {
 @MainActor
 final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var authorizationStatus: CLAuthorizationStatus
-    @Published private(set) var verifiedLocation: VerifiedHaynaLocation?
+    @Published private(set) var resolvedLocation: ResolvedHaynaLocation?
     @Published private(set) var isResolvingLocation = false
     @Published private(set) var errorMessage: String?
 
     private let manager = CLLocationManager()
     private let geocoder = CLGeocoder()
-
     private let minLatitude = 16.0
     private let maxLatitude = 32.5
     private let minLongitude = 34.5
@@ -34,7 +33,7 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
 
     func requestCurrentLocation() {
         errorMessage = nil
-        verifiedLocation = nil
+        resolvedLocation = nil
         switch manager.authorizationStatus {
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
@@ -61,7 +60,6 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
             errorMessage = "لم نستلم موقعاً من الجهاز. حاول مرة أخرى."
             return
         }
-
         let coordinate = location.coordinate
         guard (minLatitude...maxLatitude).contains(coordinate.latitude),
               (minLongitude...maxLongitude).contains(coordinate.longitude) else {
@@ -79,30 +77,20 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
                     self.errorMessage = "تعذر قراءة المنطقة والمدينة والحي من موقعك. حاول مرة أخرى."
                     return
                 }
-                guard let place = placemarks?.first else {
-                    self.errorMessage = "لم نعثر على تفاصيل كافية لموقعك."
+                guard let place = placemarks?.first, place.isoCountryCode?.uppercased() == "SA" else {
+                    self.errorMessage = "تعذر تأكيد أن الموقع داخل المملكة العربية السعودية."
                     return
                 }
-                guard place.isoCountryCode?.uppercased() == "SA" else {
-                    self.errorMessage = "الموقع المحدد ليس داخل المملكة العربية السعودية."
-                    return
-                }
-
                 let region = place.administrativeArea?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let city = (place.locality ?? place.subAdministrativeArea ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let district = (place.subLocality ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-
                 guard !region.isEmpty, !city.isEmpty, !district.isEmpty else {
-                    self.errorMessage = "تم تحديد موقعك، لكن لم نستطع مطابقة المنطقة والمدينة والحي بدقة. حاول من داخل الحي أو اختر موقعك يدوياً."
+                    self.errorMessage = "تم تحديد الإحداثيات، لكن تفاصيل الحي غير مكتملة. يلزم مطابقتها مع دليل الأحياء."
                     return
                 }
-
-                self.verifiedLocation = VerifiedHaynaLocation(
-                    region: region,
-                    city: city,
-                    district: district,
-                    latitude: coordinate.latitude,
-                    longitude: coordinate.longitude
+                self.resolvedLocation = ResolvedHaynaLocation(
+                    region: region, city: city, district: district,
+                    latitude: coordinate.latitude, longitude: coordinate.longitude
                 )
             }
         }
