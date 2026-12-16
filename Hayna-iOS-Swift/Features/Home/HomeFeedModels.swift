@@ -1,7 +1,7 @@
 import Foundation
 
 struct HomeFeedCard: Identifiable {
-    enum Kind {
+    enum Kind: Equatable {
         case question
         case request
     }
