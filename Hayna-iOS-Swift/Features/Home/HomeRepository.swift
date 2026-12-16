@@ -59,7 +59,7 @@ struct HomeRepository {
             .ilike("city", pattern: cityPattern)
             .eq("status", value: "open")
         if !allDistricts {
-            requestsQuery = requestsQuery.ilike("district", pattern: "%(location.district)%")
+            requestsQuery = requestsQuery.ilike("district", pattern: districtPattern)
         }
         let rawRequests: [HomeRequestRecord] = try await requestsQuery
             .order("created_at", ascending: false)
