@@ -1,0 +1,44 @@
+name: Hayna
+options:
+  bundleIdPrefix: sa.hayna
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    GENERATE_INFOPLIST_FILE: false
+targets:
+  Hayna:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Core
+      - path: Features
+      - path: Shared
+      - path: Resources
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.hayna.app
+        PRODUCT_NAME: Hayna
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        SWIFT_EMIT_LOC_STRINGS: true
+        ENABLE_PREVIEWS: true
+    scheme:
+      testTargets:
+        - HaynaTests
+  HaynaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/UnitTests
+    dependencies:
+      - target: Hayna
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.hayna.app.tests
