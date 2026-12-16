@@ -185,7 +185,11 @@ struct SaudiLocationDirectory {
         for location in customLocations {
             let regionKey = Self.normalize(location.region_name)
             let existingRegion = entries.values.first { Self.normalize($0.region) == regionKey }?.region
-            let regionName = existingRegion ?? location.region_name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let regionSourceID = "custom-region-\\(location.id)"
+            let regionOverride = existingRegion == nil ? overrides["location:\\(regionSourceID)"] : nil
+            if regionOverride?.is_deleted == true { continue }
+            let regionName = existingRegion ?? regionOverride?.new_name ??
+                location.region_name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let rawCityName = location.city_name, !rawCityName.isEmpty else { continue }
 
             let cityKey = Self.normalize(regionName) + "|" + Self.normalize(rawCityName)
