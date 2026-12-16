@@ -30,33 +30,42 @@ struct HomeRepository {
     func fetchNeighborhoodFeed(for location: VerifiedHaynaLocation, limit: Int = 20) async throws -> [HomeFeedCard] {
         let allDistricts = ["كل الأحياء", "كل أحياء المدينة", "جميع الأحياء", "الكل"]
             .contains(location.district.trimmingCharacters(in: .whitespacesAndNewlines))
+        let cityPattern = "%\\(location.city)%"
 
         var questionsQuery = client
             .from("questions")
             .select()
-            .eq("city", value: location.city)
+            .ilike("city", pattern: cityPattern)
         if !allDistricts {
-            questionsQuery = questionsQuery.eq("district", value: location.district)
+            questionsQuery = questionsQuery.ilike("district", pattern: "%\\(location.district)%")
         }
-        let questions: [HomeQuestionRecord] = try await questionsQuery
+        let rawQuestions: [HomeQuestionRecord] = try await questionsQuery
             .order("created_at", ascending: false)
-            .limit(limit)
+            .limit(limit * 4)
             .execute()
             .value
+        let questions = rawQuestions.filter { question in
+            SaudiLocationDirectory.normalize(question.city) == SaudiLocationDirectory.normalize(location.city) &&
+            (allDistricts || SaudiLocationDirectory.normalize(question.district ?? "") == SaudiLocationDirectory.normalize(location.district))
+        }.prefix(limit)
 
         var requestsQuery = client
             .from("requests")
             .select()
-            .eq("city", value: location.city)
+            .ilike("city", pattern: cityPattern)
             .eq("status", value: "open")
         if !allDistricts {
-            requestsQuery = requestsQuery.eq("district", value: location.district)
+            requestsQuery = requestsQuery.ilike("district", pattern: "%\\(location.district)%")
         }
-        let requests: [HomeRequestRecord] = try await requestsQuery
+        let rawRequests: [HomeRequestRecord] = try await requestsQuery
             .order("created_at", ascending: false)
-            .limit(limit)
+            .limit(limit * 4)
             .execute()
             .value
+        let requests = rawRequests.filter { request in
+            SaudiLocationDirectory.normalize(request.city) == SaudiLocationDirectory.normalize(location.city) &&
+            (allDistricts || SaudiLocationDirectory.normalize(request.district ?? "") == SaudiLocationDirectory.normalize(location.district))
+        }.prefix(limit)
 
         let questionCards = questions.map { question in
             HomeFeedCard(
@@ -90,4 +99,5 @@ struct HomeRepository {
 
         return (questionCards + requestCards).sorted { $0.createdAt > $1.createdAt }
     }
+
 }
