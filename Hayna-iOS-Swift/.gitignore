@@ -16,3 +16,6 @@ xcuserdata/
 
 # XcodeGen output is generated from project.yml
 Hayna.xcodeproj/
+
+# Local configuration and signing secrets
+Secrets.xcconfig
