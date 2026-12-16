@@ -5,6 +5,8 @@ struct ResolvedHaynaLocation: Equatable {
     let city: String
     let matchedDistrict: String?
     let availableDistricts: [String]
+    let latitude: Double
+    let longitude: Double
 }
 
 struct SaudiLocationDirectory {
@@ -55,7 +57,7 @@ struct SaudiLocationDirectory {
             .lowercased()
     }
 
-    func resolve(regionName: String, cityName: String, districtName: String) -> ResolvedHaynaLocation? {
+    func resolve(regionName: String, cityName: String, districtName: String, latitude: Double, longitude: Double) -> ResolvedHaynaLocation? {
         let cityKey = Self.normalize(cityName)
         guard !cityKey.isEmpty else { return nil }
 
@@ -89,7 +91,9 @@ struct SaudiLocationDirectory {
             region: canonicalRegion,
             city: city.name_ar,
             matchedDistrict: district.map { $0.name_ar.hasPrefix("حي ") ? $0.name_ar : "حي " + $0.name_ar },
-            availableDistricts: names
+            availableDistricts: names,
+            latitude: latitude,
+            longitude: longitude
         )
     }
 }
