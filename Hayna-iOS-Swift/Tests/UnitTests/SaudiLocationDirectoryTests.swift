@@ -80,4 +80,19 @@ final class SaudiLocationDirectoryTests: XCTestCase {
         XCTAssertEqual(result?.matchedDistrict, "حي الورود")
     }
 
+    func testCityWithoutDistrictRowsUsesAllNeighborhoodsFallback() {
+        let directory = SaudiLocationDirectory(
+            cities: [.init(city_id: 88, region_id: 9, name_ar: "عرعر")],
+            districts: []
+        )
+        let result = directory.resolve(
+            regionName: "منطقة الحدود الشمالية",
+            cityName: "عرعر",
+            districtName: "",
+            latitude: 30.9,
+            longitude: 41.1
+        )
+        XCTAssertEqual(result?.availableDistricts, ["كل الأحياء"])
+    }
+
 }
