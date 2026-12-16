@@ -5,15 +5,23 @@ import Observation
 @Observable
 final class HomeViewModel {
     private(set) var announcements: [HomeAnnouncement] = []
+    private(set) var feedItems: [HomeFeedCard] = []
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
-    func load() async {
+    func load(location: VerifiedHaynaLocation?) async {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
+
         do {
-            announcements = try await HomeRepository().fetchActiveAnnouncements()
+            let repository = try HomeRepository()
+            announcements = try await repository.fetchActiveAnnouncements()
+            if let location {
+                feedItems = try await repository.fetchNeighborhoodFeed(for: location)
+            } else {
+                feedItems = []
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
