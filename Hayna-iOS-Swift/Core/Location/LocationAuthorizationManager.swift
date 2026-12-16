@@ -6,27 +6,40 @@ import Combine
 final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var authorizationStatus: CLAuthorizationStatus
     @Published private(set) var resolvedLocation: ResolvedHaynaLocation?
+    @Published private(set) var isLoadingDirectory = false
     @Published private(set) var isResolvingLocation = false
     @Published private(set) var errorMessage: String?
 
     private let manager = CLLocationManager()
     private let geocoder = CLGeocoder()
-    private let directory: SaudiLocationDirectory?
+    private var directory: SaudiLocationDirectory?
 
     override init() {
         authorizationStatus = manager.authorizationStatus
-        directory = try? SaudiLocationDirectory()
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-        if directory == nil {
-            errorMessage = "تعذر تحميل دليل المدن والأحياء. يرجى المحاولة لاحقاً."
-        }
     }
 
     func requestCurrentLocation() {
         errorMessage = nil
         resolvedLocation = nil
+        Task {
+            if directory == nil {
+                isLoadingDirectory = true
+                defer { isLoadingDirectory = false }
+                do {
+                    directory = try await SaudiLocationDirectoryLoader.load()
+                } catch {
+                    errorMessage = "تعذر تحميل دليل المدن والأحياء. حاول مرة أخرى."
+                    return
+                }
+            }
+            requestLocationPermissionOrCoordinates()
+        }
+    }
+
+    private func requestLocationPermissionOrCoordinates() {
         switch manager.authorizationStatus {
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
@@ -85,7 +98,13 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
                 let region = place.administrativeArea ?? ""
                 let city = place.locality ?? place.subAdministrativeArea ?? ""
                 let district = place.subLocality ?? ""
-                guard let match = directory.resolve(regionName: region, cityName: city, districtName: district, latitude: coordinate.latitude, longitude: coordinate.longitude) else {
+                guard let match = directory.resolve(
+                    regionName: region,
+                    cityName: city,
+                    districtName: district,
+                    latitude: coordinate.latitude,
+                    longitude: coordinate.longitude
+                ) else {
                     self.errorMessage = "لم نتمكن من مطابقة مدينتك مع دليل المدن السعودية المعتمد في حيّنا. يمكنك إعادة المحاولة."
                     return
                 }
