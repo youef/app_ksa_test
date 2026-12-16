@@ -1,0 +1,1 @@
+Application configuration values are loaded from build settings. Keep credentials out of source control.
