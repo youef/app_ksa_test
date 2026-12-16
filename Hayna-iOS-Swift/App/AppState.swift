@@ -8,6 +8,7 @@ enum AppRoute: Equatable { case welcome, authentication, locationVerification, h
 final class AppState {
     var route: AppRoute = .welcome
     var isAuthenticated = false
+    var isRestoringSession = false
     var verifiedLocation: VerifiedHaynaLocation?
 
     var hasVerifiedLocation: Bool { verifiedLocation != nil }
@@ -17,10 +18,27 @@ final class AppState {
     // Call only after Supabase confirms a real authenticated session.
     func didAuthenticateSuccessfully() {
         isAuthenticated = true
+        verifiedLocation = nil
         route = .locationVerification
     }
 
-    // The Home route is gated by a complete, verified Saudi location.
+    func restoreSession(using repository: AuthenticationRepository) async {
+        isRestoringSession = true
+        defer { isRestoringSession = false }
+        if await repository.hasActiveSession() {
+            isAuthenticated = true
+            // Require a fresh location check on a cold launch until the verified
+            // location is persisted against the user's existing profile record.
+            verifiedLocation = nil
+            route = .locationVerification
+        } else {
+            isAuthenticated = false
+            verifiedLocation = nil
+            route = .welcome
+        }
+    }
+
+    // The Home route is gated by a complete Saudi region/city/district selection.
     func completeLocationVerification(_ location: VerifiedHaynaLocation) {
         guard isAuthenticated,
               !location.region.isEmpty,
@@ -33,10 +51,6 @@ final class AppState {
     func signOut() {
         isAuthenticated = false
         verifiedLocation = nil
-        route = .authentication
-    }
-
-    func restoreFlow() {
-        route = !isAuthenticated ? .welcome : (hasVerifiedLocation ? .home : .locationVerification)
+        route = .welcome
     }
 }
