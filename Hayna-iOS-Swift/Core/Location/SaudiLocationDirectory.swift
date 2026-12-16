@@ -220,7 +220,7 @@ struct SaudiLocationDirectory {
             CityEntry(
                 region: entry.region,
                 city: entry.city,
-                districts: entry.districts.sorted { $0.localizedCompare($1) == .orderedAscending }
+                districts: entry.districts.isEmpty ? ["كل الأحياء"] : entry.districts.sorted { $0.localizedCompare($1) == .orderedAscending }
             )
         }
     }
