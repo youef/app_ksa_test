@@ -5,6 +5,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, RefreshControl } from 'react-native';
 import { router } from 'expo-router';
 import {
+  Bell,
+  CalendarDays,
   Car,
   Users,
   Clock,
@@ -21,8 +23,6 @@ import { supabase } from '@/lib/supabase';
 import { useBottomNavInset } from '@/lib/bottomNav';
 import { getActiveLocation, isAllKingdom } from '@/lib/locationSync';
 
-interface CarpoolItem {
-  id: string;
   requester_id?: string;
   parent_name: string;
   school_name: string;
