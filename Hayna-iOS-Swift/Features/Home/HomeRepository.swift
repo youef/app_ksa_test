@@ -31,8 +31,9 @@ struct HomeRepository {
         let name = district.replacingOccurrences(
             of: "^(حي)\\s+", with: "", options: .regularExpression
         )
-        return "%\\(name)%"
+        return "%\(name)%"
     }
+
     func fetchNeighborhoodFeed(for location: VerifiedHaynaLocation, limit: Int = 20) async throws -> [HomeFeedCard] {
         let allDistricts = ["كل الأحياء", "كل أحياء المدينة", "جميع الأحياء", "الكل"]
             .contains(location.district.trimmingCharacters(in: .whitespacesAndNewlines))
