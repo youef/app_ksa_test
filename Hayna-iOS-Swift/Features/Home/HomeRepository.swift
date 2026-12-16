@@ -27,14 +27,17 @@ struct HomeRepository {
             .value
     }
 
+    static func districtSearchPattern(for district: String) -> String {
+        let name = district.replacingOccurrences(
+            of: "^(حي)\\s+", with: "", options: .regularExpression
+        )
+        return "%\\(name)%"
+    }
     func fetchNeighborhoodFeed(for location: VerifiedHaynaLocation, limit: Int = 20) async throws -> [HomeFeedCard] {
         let allDistricts = ["كل الأحياء", "كل أحياء المدينة", "جميع الأحياء", "الكل"]
             .contains(location.district.trimmingCharacters(in: .whitespacesAndNewlines))
         let cityPattern = "%\(location.city)%"
-        let districtName = location.district.replacingOccurrences(
-            of: "^(حي)\\s+", with: "", options: .regularExpression
-        )
-        let districtPattern = "%\(districtName)%"
+        let districtPattern = Self.districtSearchPattern(for: location.district)
 
         var questionsQuery = client
             .from("questions")
