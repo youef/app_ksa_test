@@ -31,13 +31,17 @@ struct HomeRepository {
         let allDistricts = ["كل الأحياء", "كل أحياء المدينة", "جميع الأحياء", "الكل"]
             .contains(location.district.trimmingCharacters(in: .whitespacesAndNewlines))
         let cityPattern = "%\(location.city)%"
+        let districtName = location.district.replacingOccurrences(
+            of: "^(حي)\\s+", with: "", options: .regularExpression
+        )
+        let districtPattern = "%\(districtName)%"
 
         var questionsQuery = client
             .from("questions")
             .select()
             .ilike("city", pattern: cityPattern)
         if !allDistricts {
-            questionsQuery = questionsQuery.ilike("district", pattern: "%\(location.district)%")
+            questionsQuery = questionsQuery.ilike("district", pattern: districtPattern)
         }
         let rawQuestions: [HomeQuestionRecord] = try await questionsQuery
             .order("created_at", ascending: false)
