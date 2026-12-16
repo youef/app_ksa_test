@@ -2,14 +2,6 @@ import Foundation
 import CoreLocation
 import Combine
 
-struct ResolvedHaynaLocation: Equatable {
-    let region: String
-    let city: String
-    let district: String
-    let latitude: Double
-    let longitude: Double
-}
-
 @MainActor
 final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var authorizationStatus: CLAuthorizationStatus
@@ -19,16 +11,17 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
 
     private let manager = CLLocationManager()
     private let geocoder = CLGeocoder()
-    private let minLatitude = 16.0
-    private let maxLatitude = 32.5
-    private let minLongitude = 34.5
-    private let maxLongitude = 56.0
+    private let directory: SaudiLocationDirectory?
 
     override init() {
         authorizationStatus = manager.authorizationStatus
+        directory = try? SaudiLocationDirectory()
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        if directory == nil {
+            errorMessage = "تعذر تحميل دليل المدن والأحياء. يرجى المحاولة لاحقاً."
+        }
     }
 
     func requestCurrentLocation() {
@@ -61,8 +54,8 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
             return
         }
         let coordinate = location.coordinate
-        guard (minLatitude...maxLatitude).contains(coordinate.latitude),
-              (minLongitude...maxLongitude).contains(coordinate.longitude) else {
+        guard (16.0...32.5).contains(coordinate.latitude),
+              (34.5...56.0).contains(coordinate.longitude) else {
             errorMessage = "يبدو أن موقعك خارج المملكة العربية السعودية. حيّنا مخصص لمدن وأحياء المملكة."
             return
         }
@@ -74,24 +67,29 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
                 guard let self else { return }
                 self.isResolvingLocation = false
                 if error != nil {
-                    self.errorMessage = "تعذر قراءة المنطقة والمدينة والحي من موقعك. حاول مرة أخرى."
+                    self.errorMessage = "تعذر قراءة تفاصيل موقعك. حاول مرة أخرى."
                     return
                 }
-                guard let place = placemarks?.first, place.isoCountryCode?.uppercased() == "SA" else {
+                guard let place = placemarks?.first,
+                      place.isoCountryCode?.uppercased() == "SA" else {
                     self.errorMessage = "تعذر تأكيد أن الموقع داخل المملكة العربية السعودية."
                     return
                 }
-                let region = place.administrativeArea?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let city = (place.locality ?? place.subAdministrativeArea ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                let district = (place.subLocality ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !region.isEmpty, !city.isEmpty, !district.isEmpty else {
-                    self.errorMessage = "تم تحديد الإحداثيات، لكن تفاصيل الحي غير مكتملة. يلزم مطابقتها مع دليل الأحياء."
+                guard let directory = self.directory else {
+                    self.errorMessage = "دليل المدن والأحياء غير متاح حالياً."
                     return
                 }
-                self.resolvedLocation = ResolvedHaynaLocation(
-                    region: region, city: city, district: district,
-                    latitude: coordinate.latitude, longitude: coordinate.longitude
-                )
+                let region = place.administrativeArea ?? ""
+                let city = place.locality ?? place.subAdministrativeArea ?? ""
+                let district = place.subLocality ?? ""
+                guard let match = directory.resolve(regionName: region, cityName: city, districtName: district) else {
+                    self.errorMessage = "لم نتمكن من مطابقة مدينتك مع دليل المدن السعودية المعتمد في حيّنا. يمكنك إعادة المحاولة."
+                    return
+                }
+                self.resolvedLocation = match
+                if match.matchedDistrict == nil {
+                    self.errorMessage = "تم التعرف على المدينة. اختر الحي من القائمة لإكمال التحقق."
+                }
             }
         }
     }
