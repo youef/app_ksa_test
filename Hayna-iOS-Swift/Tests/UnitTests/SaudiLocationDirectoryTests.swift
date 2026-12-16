@@ -45,19 +45,19 @@ final class SaudiLocationDirectoryTests: XCTestCase {
             districts: [],
             customLocations: [
                 .init(id: "custom-1", region_name: "منطقة تجريبية",
-                      city_name: "مدينة تجريبية", district_name: "الحي الجديد",
+                      city_name: "مدينة تجريبية", district_name: "الجديد",
                       latitude: 25.0, longitude: 45.0)
             ]
         )
         let result = directory.resolve(
             regionName: "منطقة تجريبية",
             cityName: "مدينة تجريبية",
-            districtName: "حي الحي الجديد",
+            districtName: "حي الجديد",
             latitude: 25.0,
             longitude: 45.0
         )
         XCTAssertEqual(result?.city, "مدينة تجريبية")
-        XCTAssertEqual(result?.matchedDistrict, "حي الحي الجديد")
+        XCTAssertEqual(result?.matchedDistrict, "حي الجديد")
     }
 
     func testAdminOverrideRenamesMunicipalityCityAndDistrict() {
