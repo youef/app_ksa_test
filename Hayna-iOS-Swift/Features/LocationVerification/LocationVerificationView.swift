@@ -33,7 +33,7 @@ struct LocationVerificationView: View {
                         .foregroundStyle(.secondary)
                 }
                 Button("متابعة إلى حيّنا") {
-                    appState.completeLocationVerification()
+                    appState.completeLocationVerification(location)
                 }
                 .buttonStyle(PrimaryHaynaButtonStyle())
             } else {
