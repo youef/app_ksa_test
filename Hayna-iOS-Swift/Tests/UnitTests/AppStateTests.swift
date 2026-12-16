@@ -3,26 +3,32 @@ import XCTest
 
 @MainActor
 final class AppStateTests: XCTestCase {
+    private let sampleLocation = VerifiedHaynaLocation(
+        region: "منطقة حائل", city: "حائل", district: "حي النقرة",
+        latitude: 27.5, longitude: 41.7
+    )
+
     func testWelcomeContinuesToAuthentication() {
         let state = AppState()
         state.continueFromWelcome()
         XCTAssertEqual(state.route, .authentication)
     }
 
-    func testAuthenticationRequiresLocationBeforeHome() {
+    func testAuthenticationMovesToLocationVerification() {
         let state = AppState()
-        state.completeAuthentication()
+        state.didAuthenticateSuccessfully()
         XCTAssertEqual(state.route, .locationVerification)
         XCTAssertFalse(state.hasVerifiedLocation)
     }
 
-    func testLocationCompletionOpensHomeOnlyAfterAuthentication() {
+    func testHomeIsBlockedUntilAuthenticatedAndLocationIsVerified() {
         let state = AppState()
-        state.completeLocationVerification()
+        state.completeLocationVerification(sampleLocation)
         XCTAssertEqual(state.route, .welcome)
 
-        state.completeAuthentication()
-        state.completeLocationVerification()
+        state.didAuthenticateSuccessfully()
+        state.completeLocationVerification(sampleLocation)
         XCTAssertEqual(state.route, .home)
+        XCTAssertTrue(state.hasVerifiedLocation)
     }
 }
