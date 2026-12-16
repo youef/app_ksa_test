@@ -23,6 +23,8 @@ import { supabase } from '@/lib/supabase';
 import { useBottomNavInset } from '@/lib/bottomNav';
 import { getActiveLocation, isAllKingdom } from '@/lib/locationSync';
 
+interface CarpoolItem {
+  id: string;
   requester_id?: string;
   parent_name: string;
   school_name: string;
