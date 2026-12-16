@@ -94,7 +94,7 @@ struct SaudiLocationDirectory {
 
     static func normalize(_ value: String) -> String {
         var normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "^(مدينة|حي|منطقة)\\s+", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "^(مدينة|حي|منطقة|المنطقة)\\s+", with: "", options: .regularExpression)
         let diacritics = CharacterSet(charactersIn: "ًٌٍَُِّْٕٖٜٟٓٔٗ٘ٙٚٛٝٞـ")
         normalized = String(normalized.unicodeScalars.filter { !diacritics.contains($0) })
         return normalized
