@@ -16,9 +16,18 @@ final class HomeViewModel {
 
         do {
             let repository = try HomeRepository()
-            announcements = try await repository.fetchActiveAnnouncements()
+            do {
+                announcements = try await repository.fetchActiveAnnouncements()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+
             if let location {
-                feedItems = try await repository.fetchNeighborhoodFeed(for: location)
+                do {
+                    feedItems = try await repository.fetchNeighborhoodFeed(for: location)
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
             } else {
                 feedItems = []
             }
