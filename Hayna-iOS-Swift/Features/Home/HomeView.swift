@@ -236,7 +236,9 @@ struct HomeView: View {
             feedFilters
 
             if visibleFeedItems.isEmpty && !viewModel.isLoading {
-                Text("لا توجد أسئلة أو طلبات في حيّك حالياً. كن أول من يشارك.")
+                Text(viewModel.feedItems.isEmpty
+                     ? "لا توجد أسئلة أو طلبات في حيّك حالياً. كن أول من يشارك."
+                     : "لا توجد منشورات تطابق خيارات التصفية. جرّب تغيير الفلاتر.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
