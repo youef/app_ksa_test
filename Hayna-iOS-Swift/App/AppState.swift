@@ -27,10 +27,14 @@ final class AppState {
         defer { isRestoringSession = false }
         if await repository.hasActiveSession() {
             isAuthenticated = true
-            // Require a fresh location check on a cold launch until the verified
-            // location is persisted against the user's existing profile record.
-            verifiedLocation = nil
-            route = .locationVerification
+            if let savedLocation = try? await repository.fetchSavedLocation(),
+               let savedLocation {
+                verifiedLocation = savedLocation
+                route = .home
+            } else {
+                verifiedLocation = nil
+                route = .locationVerification
+            }
         } else {
             isAuthenticated = false
             verifiedLocation = nil
