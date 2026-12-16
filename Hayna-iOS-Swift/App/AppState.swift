@@ -8,25 +8,31 @@ enum AppRoute: Equatable { case welcome, authentication, locationVerification, h
 final class AppState {
     var route: AppRoute = .welcome
     var isAuthenticated = false
-    var hasVerifiedLocation = false
+    var verifiedLocation: VerifiedHaynaLocation?
+
+    var hasVerifiedLocation: Bool { verifiedLocation != nil }
 
     func continueFromWelcome() { route = .authentication }
 
-    func completeAuthentication() {
-        // Temporary navigation stub. Replace with a successful Supabase Auth response.
+    // Call only after Supabase confirms a real authenticated session.
+    func didAuthenticateSuccessfully() {
         isAuthenticated = true
         route = .locationVerification
     }
 
-    func completeLocationVerification() {
-        guard isAuthenticated else { return }
-        hasVerifiedLocation = true
+    // The Home route is gated by a complete, verified Saudi location.
+    func completeLocationVerification(_ location: VerifiedHaynaLocation) {
+        guard isAuthenticated,
+              !location.region.isEmpty,
+              !location.city.isEmpty,
+              !location.district.isEmpty else { return }
+        verifiedLocation = location
         route = .home
     }
 
     func signOut() {
         isAuthenticated = false
-        hasVerifiedLocation = false
+        verifiedLocation = nil
         route = .authentication
     }
 
