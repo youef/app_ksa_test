@@ -5,7 +5,7 @@ struct AuthenticationView: View {
     @State private var isCreatingAccount = false
     @State private var email = ""
     @State private var password = ""
-    @State private var fullName = ""
+    @State private var username = ""
     @State private var showAuthNotConnected = false
 
     var body: some View {
@@ -20,8 +20,9 @@ struct AuthenticationView: View {
             }
             .padding(5).background(HaynaPalette.dustyRose.opacity(0.15), in: Capsule())
             if isCreatingAccount {
-                TextField("الاسم الكامل", text: $fullName)
-                    .textContentType(.name).textFieldStyle(.roundedBorder)
+                TextField("معرف المستخدم", text: $username)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .textFieldStyle(.roundedBorder)
             }
             TextField("البريد الإلكتروني", text: $email)
                 .textContentType(.emailAddress).keyboardType(.emailAddress)
@@ -37,7 +38,7 @@ struct AuthenticationView: View {
                     .frame(maxWidth: .infinity).padding()
                     .background(HaynaPalette.burgundy, in: RoundedRectangle(cornerRadius: 16))
             }
-            .disabled(email.isEmpty || password.isEmpty || (isCreatingAccount && fullName.isEmpty))
+            .disabled(email.isEmpty || password.isEmpty || (isCreatingAccount && !isValidUsername))
             if !isCreatingAccount {
                 Button("نسيت كلمة المرور؟") { }
                     .font(.subheadline.weight(.medium)).foregroundStyle(HaynaPalette.burgundy)
@@ -53,6 +54,10 @@ struct AuthenticationView: View {
         } message: {
             Text("هذه واجهة أولية. سيتم تفعيل الدخول والتسجيل بعد ربطها بخدمة Supabase والتحقق من الجلسة.")
         }
+    }
+
+    private var isValidUsername: Bool {
+        username.range(of: "^[a-zA-Z0-9_]{3,30}$", options: .regularExpression) != nil
     }
 
     private func modeButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
