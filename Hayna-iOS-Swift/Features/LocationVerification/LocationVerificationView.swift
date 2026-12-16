@@ -4,6 +4,8 @@ struct LocationVerificationView: View {
     @Environment(AppState.self) private var appState
     @StateObject private var locationManager = LocationAuthorizationManager()
     @State private var selectedDistrict = ""
+    @State private var isSavingLocation = false
+    @State private var saveErrorMessage: String?
 
     var body: some View {
         VStack(spacing: 22) {
@@ -49,18 +51,28 @@ struct LocationVerificationView: View {
                     }
                 }
                 HaynaPrimaryButton(
-                    title: "تأكيد الموقع والمتابعة",
+                    title: isSavingLocation ? "جارٍ حفظ موقعك…" : "تأكيد الموقع والمتابعة",
                     systemImage: "checkmark",
-                    isDisabled: selectedDistrict.isEmpty
+                    isDisabled: selectedDistrict.isEmpty || isSavingLocation
                 ) {
-                    let verified = VerifiedHaynaLocation(
-                        region: location.region,
-                        city: location.city,
-                        district: selectedDistrict,
-                        latitude: location.latitude,
-                        longitude: location.longitude
-                    )
-                    appState.completeLocationVerification(verified)
+                    Task {
+                        isSavingLocation = true
+                        defer { isSavingLocation = false }
+                        let verified = VerifiedHaynaLocation(
+                            region: location.region,
+                            city: location.city,
+                            district: selectedDistrict,
+                            latitude: location.latitude,
+                            longitude: location.longitude
+                        )
+                        do {
+                            let repository = try AuthenticationRepository()
+                            try await repository.saveVerifiedLocation(verified)
+                            appState.completeLocationVerification(verified)
+                        } catch {
+                            saveErrorMessage = error.localizedDescription
+                        }
+                    }
                 }
                 if !selectedDistrict.isEmpty {
                     Text("سيتم اعتماد \(selectedDistrict) كموقعك المحلي.")
@@ -74,6 +86,10 @@ struct LocationVerificationView: View {
 
             if let message = locationManager.errorMessage {
                 Text(message).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+            }
+            if let saveErrorMessage {
+                Text("تعذر حفظ موقعك في حسابك: \(saveErrorMessage)")
+                    .font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
             }
             Spacer()
         }
