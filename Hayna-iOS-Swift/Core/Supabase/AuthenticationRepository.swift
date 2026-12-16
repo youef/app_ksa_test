@@ -72,6 +72,41 @@ final class AuthenticationRepository {
         }
     }
 
+    func fetchSavedLocation() async throws -> VerifiedHaynaLocation? {
+        let session = try await client.auth.session
+        let profile: ProfileLocation = try await client
+            .from("profiles")
+            .select("region,city,district")
+            .eq("id", value: session.user.id)
+            .single()
+            .execute()
+            .value
+
+        guard let region = profile.region, !region.isEmpty,
+              let city = profile.city, !city.isEmpty,
+              let district = profile.district, !district.isEmpty,
+              city != "كل المدن", city != "كل المملكة",
+              district != "كل الأحياء", district != "كل أحياء المدينة" else {
+            return nil
+        }
+        return VerifiedHaynaLocation(region: region, city: city, district: district,
+                                     latitude: nil, longitude: nil)
+    }
+
+    func saveVerifiedLocation(_ location: VerifiedHaynaLocation) async throws {
+        let session = try await client.auth.session
+        let payload = ProfileLocationUpdate(
+            region: location.region,
+            city: location.city,
+            district: location.district
+        )
+        try await client
+            .from("profiles")
+            .update(payload)
+            .eq("id", value: session.user.id)
+            .execute()
+    }
+
     func signOut() async throws {
         try await client.auth.signOut()
     }
@@ -88,4 +123,17 @@ final class AuthenticationRepository {
     private static func isValidUsername(_ username: String) -> Bool {
         username.range(of: "^[a-zA-Z0-9_]{3,30}$", options: .regularExpression) != nil
     }
+}
+
+
+private struct ProfileLocation: Decodable {
+    let region: String?
+    let city: String?
+    let district: String?
+}
+
+private struct ProfileLocationUpdate: Encodable {
+    let region: String
+    let city: String
+    let district: String
 }
