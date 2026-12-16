@@ -85,8 +85,7 @@ final class AuthenticationRepository {
         guard let region = profile.region, !region.isEmpty,
               let city = profile.city, !city.isEmpty,
               let district = profile.district, !district.isEmpty,
-              city != "كل المدن", city != "كل المملكة",
-              district != "كل الأحياء", district != "كل أحياء المدينة" else {
+              city != "كل المدن", city != "كل المملكة" else {
             return nil
         }
         return VerifiedHaynaLocation(region: region, city: city, district: district,
