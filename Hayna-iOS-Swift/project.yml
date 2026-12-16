@@ -29,9 +29,6 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         SWIFT_EMIT_LOC_STRINGS: true
         ENABLE_PREVIEWS: true
-    scheme:
-      testTargets:
-        - HaynaTests
   HaynaTests:
     type: bundle.unit-test
     platform: iOS
@@ -42,3 +39,12 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: sa.hayna.app.tests
+schemes:
+  Hayna:
+    build:
+      targets:
+        Hayna: all
+        HaynaTests: [test]
+    test:
+      targets:
+        - HaynaTests
