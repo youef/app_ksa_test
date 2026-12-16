@@ -70,9 +70,12 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
                     self.errorMessage = "تعذر قراءة تفاصيل موقعك. حاول مرة أخرى."
                     return
                 }
-                guard let place = placemarks?.first,
-                      place.isoCountryCode?.uppercased() == "SA" else {
-                    self.errorMessage = "تعذر تأكيد أن الموقع داخل المملكة العربية السعودية."
+                guard let place = placemarks?.first else {
+                    self.errorMessage = "تعذر قراءة تفاصيل موقعك. حاول مرة أخرى."
+                    return
+                }
+                if let countryCode = place.isoCountryCode?.uppercased(), countryCode != "SA" {
+                    self.errorMessage = "الموقع المحدد ليس داخل المملكة العربية السعودية."
                     return
                 }
                 guard let directory = self.directory else {
