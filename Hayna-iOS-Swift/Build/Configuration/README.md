@@ -1,0 +1,1 @@
+Local build configuration examples only. Never commit local credentials or signing material.

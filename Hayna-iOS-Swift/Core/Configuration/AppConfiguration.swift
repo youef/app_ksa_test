@@ -2,15 +2,20 @@ import Foundation
 
 struct AppConfiguration {
     let supabaseURL: URL?
-    let supabaseAnonKey: String?
+    let supabasePublishableKey: String?
 
-    static func load(bundle: Bundle = .main) -> AppConfiguration {
-        let urlString = bundle.object(forInfoDictionaryKey: "SUPABASE_URL") as? String
-        let key = bundle.object(forInfoDictionaryKey: "SUPABASE_ANON_KEY") as? String
-        return AppConfiguration(supabaseURL: urlString.flatMap(URL.init(string:)), supabaseAnonKey: key)
+    init(bundle: Bundle = .main) {
+        let values = bundle.infoDictionary ?? [:]
+        if let rawURL = values["SUPABASE_URL"] as? String {
+            supabaseURL = URL(string: rawURL)
+        } else {
+            supabaseURL = nil
+        }
+        let key = values["SUPABASE_PUBLISHABLE_KEY"] as? String
+        supabasePublishableKey = (key?.isEmpty == false) ? key : nil
     }
 
     var isSupabaseConfigured: Bool {
-        supabaseURL != nil && !(supabaseAnonKey?.isEmpty ?? true)
+        supabaseURL != nil && supabasePublishableKey != nil
     }
 }

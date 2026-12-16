@@ -1,0 +1,1 @@
+Supabase client integration boundary. Use the existing project and preserve its auth, RLS, and data contracts.
