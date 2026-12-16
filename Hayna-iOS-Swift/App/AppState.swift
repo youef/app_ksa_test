@@ -27,8 +27,7 @@ final class AppState {
         defer { isRestoringSession = false }
         if await repository.hasActiveSession() {
             isAuthenticated = true
-            if let savedLocation = try? await repository.fetchSavedLocation(),
-               let savedLocation {
+            if let savedLocation = try? await repository.fetchSavedLocation() {
                 verifiedLocation = savedLocation
                 route = .home
             } else {
