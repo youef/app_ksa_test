@@ -30,14 +30,14 @@ struct HomeRepository {
     func fetchNeighborhoodFeed(for location: VerifiedHaynaLocation, limit: Int = 20) async throws -> [HomeFeedCard] {
         let allDistricts = ["كل الأحياء", "كل أحياء المدينة", "جميع الأحياء", "الكل"]
             .contains(location.district.trimmingCharacters(in: .whitespacesAndNewlines))
-        let cityPattern = "%\\(location.city)%"
+        let cityPattern = "%(location.city)%"
 
         var questionsQuery = client
             .from("questions")
             .select()
             .ilike("city", pattern: cityPattern)
         if !allDistricts {
-            questionsQuery = questionsQuery.ilike("district", pattern: "%\\(location.district)%")
+            questionsQuery = questionsQuery.ilike("district", pattern: "%(location.district)%")
         }
         let rawQuestions: [HomeQuestionRecord] = try await questionsQuery
             .order("created_at", ascending: false)
@@ -55,7 +55,7 @@ struct HomeRepository {
             .ilike("city", pattern: cityPattern)
             .eq("status", value: "open")
         if !allDistricts {
-            requestsQuery = requestsQuery.ilike("district", pattern: "%\\(location.district)%")
+            requestsQuery = requestsQuery.ilike("district", pattern: "%(location.district)%")
         }
         let rawRequests: [HomeRequestRecord] = try await requestsQuery
             .order("created_at", ascending: false)
