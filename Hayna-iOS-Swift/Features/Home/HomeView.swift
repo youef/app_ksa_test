@@ -3,6 +3,9 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = HomeViewModel()
+    @State private var selectedKind = "الكل"
+    @State private var selectedStatus = "الكل"
+    @State private var selectedPeriod = "كل الأوقات"
 
     private let shortcuts: [(String, String)] = [
         ("المجتمع", "person.3.fill"), ("السوق", "storefront.fill"),
@@ -140,6 +143,84 @@ struct HomeView: View {
         }
     }
 
+    private var visibleFeedItems: [HomeFeedCard] {
+        let now = Date()
+        let calendar = Calendar.current
+        let cutoff: Date? = switch selectedPeriod {
+        case "اليوم": calendar.startOfDay(for: now)
+        case "هذا الأسبوع": calendar.date(byAdding: .day, value: -7, to: now)
+        case "هذا الشهر": calendar.date(byAdding: .month, value: -1, to: now)
+        default: nil
+        }
+        return viewModel.feedItems.filter { item in
+            switch selectedKind {
+            case "الأسئلة" where item.kind != .question: return false
+            case "الطلبات" where item.kind != .request: return false
+            case "العاجل" where !item.isUrgent: return false
+            default: break
+            }
+            switch selectedStatus {
+            case "مكتمل" where !item.isResolved: return false
+            case "بانتظار المساعدة" where item.isResolved: return false
+            default: break
+            }
+            if let cutoff, item.createdAt < cutoff { return false }
+            return true
+        }.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private var feedFilters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach(["الكل", "الأسئلة", "الطلبات", "العاجل"], id: \\.self) { value in
+                        Button(value) { selectedKind = value }
+                    }
+                } label: {
+                    filterChip(title: "النوع: " + selectedKind, active: selectedKind != "الكل")
+                }
+                Menu {
+                    ForEach(["الكل", "بانتظار المساعدة", "مكتمل"], id: \\.self) { value in
+                        Button(value) { selectedStatus = value }
+                    }
+                } label: {
+                    filterChip(title: "الحالة: " + selectedStatus, active: selectedStatus != "الكل")
+                }
+                Menu {
+                    ForEach(["كل الأوقات", "اليوم", "هذا الأسبوع", "هذا الشهر"], id: \\.self) { value in
+                        Button(value) { selectedPeriod = value }
+                    }
+                } label: {
+                    filterChip(title: selectedPeriod, active: selectedPeriod != "كل الأوقات")
+                }
+                if selectedKind != "الكل" || selectedStatus != "الكل" || selectedPeriod != "كل الأوقات" {
+                    Button("إعادة ضبط") {
+                        selectedKind = "الكل"
+                        selectedStatus = "الكل"
+                        selectedPeriod = "كل الأوقات"
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HaynaPalette.burgundy)
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func filterChip(title: String, active: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text(title)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .bold))
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(active ? .white : HaynaPalette.deepBurgundy)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .background(active ? HaynaPalette.burgundy : .white, in: Capsule())
+        .overlay(Capsule().stroke(HaynaPalette.champagne, lineWidth: 1))
+    }
+
     private var feedSection: some View {
         VStack(alignment: .trailing, spacing: 12) {
             HStack {
@@ -152,7 +233,9 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
             }
 
-            if viewModel.feedItems.isEmpty && !viewModel.isLoading {
+            feedFilters
+
+            if visibleFeedItems.isEmpty && !viewModel.isLoading {
                 Text("لا توجد أسئلة أو طلبات في حيّك حالياً. كن أول من يشارك.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -160,7 +243,7 @@ struct HomeView: View {
                     .padding(16)
                     .background(.white, in: RoundedRectangle(cornerRadius: 16))
             } else {
-                ForEach(viewModel.feedItems) { item in
+                ForEach(visibleFeedItems) { item in
                     VStack(alignment: .trailing, spacing: 9) {
                         HStack {
                             if item.isUrgent {
