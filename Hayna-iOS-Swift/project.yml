@@ -9,7 +9,6 @@ settings:
     SWIFT_VERSION: "5.10"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     TARGETED_DEVICE_FAMILY: "1"
-    GENERATE_INFOPLIST_FILE: false
 targets:
   Hayna:
     type: application
@@ -19,6 +18,7 @@ targets:
       - path: Core
       - path: Features
       - path: Shared
+    resources:
       - path: Resources
     info:
       path: Info.plist
@@ -26,9 +26,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: sa.hayna.app
         PRODUCT_NAME: Hayna
-        INFOPLIST_KEY_UILaunchScreen_Generation: true
-        SWIFT_EMIT_LOC_STRINGS: true
-        ENABLE_PREVIEWS: true
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ENABLE_PREVIEWS: YES
+    scheme:
+      testTargets:
+        - HaynaTests
   HaynaTests:
     type: bundle.unit-test
     platform: iOS
@@ -39,6 +43,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: sa.hayna.app.tests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Hayna:
     build:
