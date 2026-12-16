@@ -36,9 +36,8 @@ final class AuthenticationRepository {
 
     func signIn(email: String, password: String) async throws {
         try Self.validate(email: email, password: password)
-        let response = try await client.auth.signIn(email: email.trimmingCharacters(in: .whitespacesAndNewlines),
-                                                    password: password)
-        guard response.session != nil else { throw HaynaAuthenticationError.sessionMissing }
+        _ = try await client.auth.signIn(email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                                         password: password)
     }
 
     func signUp(username: String, email: String, password: String) async throws -> HaynaSignUpResult {
