@@ -82,7 +82,7 @@ final class LocationAuthorizationManager: NSObject, ObservableObject, CLLocation
                 let region = place.administrativeArea ?? ""
                 let city = place.locality ?? place.subAdministrativeArea ?? ""
                 let district = place.subLocality ?? ""
-                guard let match = directory.resolve(regionName: region, cityName: city, districtName: district) else {
+                guard let match = directory.resolve(regionName: region, cityName: city, districtName: district, latitude: coordinate.latitude, longitude: coordinate.longitude) else {
                     self.errorMessage = "لم نتمكن من مطابقة مدينتك مع دليل المدن السعودية المعتمد في حيّنا. يمكنك إعادة المحاولة."
                     return
                 }
