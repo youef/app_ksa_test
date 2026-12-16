@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct LocationVerificationView: View {
-    @Environment(AppState.self) private var appState
     @StateObject private var locationManager = LocationAuthorizationManager()
 
     var body: some View {
@@ -13,58 +12,39 @@ struct LocationVerificationView: View {
             Text("تأكيد موقعك الحالي")
                 .font(.title.bold())
                 .foregroundStyle(HaynaPalette.deepBurgundy)
-            Text("نحتاج إلى مطابقة موقعك مع المنطقة والمدينة والحي داخل المملكة حتى نعرض لك مجتمعك المحلي.")
+            Text("نحتاج إلى تحديد موقعك ثم مطابقته مع دليل المدن والأحياء المعتمد في حيّنا.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .lineSpacing(5)
 
             if locationManager.isResolvingLocation {
-                ProgressView("جارٍ التحقق من المنطقة والمدينة والحي…")
-                    .tint(HaynaPalette.burgundy)
-            } else if let location = locationManager.verifiedLocation {
+                ProgressView("جارٍ تحديد موقعك…").tint(HaynaPalette.burgundy)
+            } else if let location = locationManager.resolvedLocation {
                 VStack(spacing: 8) {
-                    Label("تم التحقق من موقعك", systemImage: "checkmark.seal.fill")
-                        .foregroundStyle(.green)
+                    Label("تم تحديد الموقع من الجهاز", systemImage: "location.fill")
+                        .foregroundStyle(HaynaPalette.burgundy)
                     Text("\(location.region) • \(location.city)")
-                        .font(.headline)
-                        .foregroundStyle(HaynaPalette.deepBurgundy)
-                    Text(location.district)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.headline).foregroundStyle(HaynaPalette.deepBurgundy)
+                    Text(location.district).font(.subheadline).foregroundStyle(.secondary)
+                    Text("الخطوة التالية هي مطابقة هذه البيانات مع دليل أحياء حيّنا قبل فتح الرئيسية.")
+                        .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 }
-                Button("متابعة إلى حيّنا") {
-                    appState.completeLocationVerification(location)
-                }
-                .buttonStyle(PrimaryHaynaButtonStyle())
-            } else {
-                Button("تحديد موقعي الحالي") {
+                HaynaPrimaryButton(title: "إعادة تحديد الموقع", systemImage: "location") {
                     locationManager.requestCurrentLocation()
                 }
-                .buttonStyle(PrimaryHaynaButtonStyle())
+            } else {
+                HaynaPrimaryButton(title: "تحديد موقعي الحالي", systemImage: "location.fill") {
+                    locationManager.requestCurrentLocation()
+                }
             }
 
             if let message = locationManager.errorMessage {
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
+                Text(message).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
             }
             Spacer()
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HaynaPalette.ivory.ignoresSafeArea())
-    }
-}
-
-struct PrimaryHaynaButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(HaynaPalette.ivory)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 17)
-            .background(HaynaPalette.burgundy.opacity(configuration.isPressed ? 0.8 : 1),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
