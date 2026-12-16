@@ -19,15 +19,16 @@ struct HomeView: View {
                     welcomeBanner
                     announcementsSection
                     shortcutsSection
+                    feedSection
                     neighborhoodNote
                 }
                 .padding(18)
             }
             .background(HaynaPalette.ivory)
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await viewModel.load() }
+            .refreshable { await viewModel.load(location: appState.verifiedLocation) }
         }
-        .task { await viewModel.load() }
+        .task { await viewModel.load(location: appState.verifiedLocation) }
     }
 
     private var header: some View {
@@ -134,6 +135,77 @@ struct HomeView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
+                }
+            }
+        }
+    }
+
+    private var feedSection: some View {
+        VStack(alignment: .trailing, spacing: 12) {
+            HStack {
+                Text("موجز الحي")
+                    .font(.headline)
+                    .foregroundStyle(HaynaPalette.deepBurgundy)
+                Spacer()
+                Text("\(viewModel.feedItems.count) منشور")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            if viewModel.feedItems.isEmpty && !viewModel.isLoading {
+                Text("لا توجد أسئلة أو طلبات في حيّك حالياً. كن أول من يشارك.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(16)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+            } else {
+                ForEach(viewModel.feedItems) { item in
+                    VStack(alignment: .trailing, spacing: 9) {
+                        HStack {
+                            if item.isUrgent {
+                                Text("عاجل")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(HaynaPalette.burgundy, in: Capsule())
+                            }
+                            Spacer()
+                            Text(item.kind == .question ? "سؤال من الحي" : "طلب مساعدة")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(HaynaPalette.dustyRose)
+                        }
+                        Text(item.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(HaynaPalette.deepBurgundy)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                        Text(item.detail)
+                            .font(.caption)
+                            .foregroundStyle(HaynaPalette.charcoal.opacity(0.8))
+                            .lineLimit(3)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                        HStack(spacing: 8) {
+                            Text(item.district ?? item.city)
+                            if let category = item.category, !category.isEmpty {
+                                Text("•")
+                                Text(category)
+                            }
+                            Spacer()
+                            Text(item.createdAt, style: .relative)
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(15)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 17))
+                    .overlay(alignment: .trailing) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(item.isUrgent ? HaynaPalette.burgundy : HaynaPalette.champagne)
+                            .frame(width: 3)
+                            .padding(.vertical, 12)
+                    }
                 }
             }
         }
