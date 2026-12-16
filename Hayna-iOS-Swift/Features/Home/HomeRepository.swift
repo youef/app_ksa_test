@@ -26,4 +26,68 @@ struct HomeRepository {
             .execute()
             .value
     }
+
+    func fetchNeighborhoodFeed(for location: VerifiedHaynaLocation, limit: Int = 20) async throws -> [HomeFeedCard] {
+        let allDistricts = ["كل الأحياء", "كل أحياء المدينة", "جميع الأحياء", "الكل"]
+            .contains(location.district.trimmingCharacters(in: .whitespacesAndNewlines))
+
+        var questionsQuery = client
+            .from("questions")
+            .select()
+            .eq("city", value: location.city)
+        if !allDistricts {
+            questionsQuery = questionsQuery.eq("district", value: location.district)
+        }
+        let questions: [HomeQuestionRecord] = try await questionsQuery
+            .order("created_at", ascending: false)
+            .limit(limit)
+            .execute()
+            .value
+
+        var requestsQuery = client
+            .from("requests")
+            .select()
+            .eq("city", value: location.city)
+            .eq("status", value: "open")
+        if !allDistricts {
+            requestsQuery = requestsQuery.eq("district", value: location.district)
+        }
+        let requests: [HomeRequestRecord] = try await requestsQuery
+            .order("created_at", ascending: false)
+            .limit(limit)
+            .execute()
+            .value
+
+        let questionCards = questions.map { question in
+            HomeFeedCard(
+                id: question.id,
+                kind: .question,
+                title: question.title,
+                detail: question.body,
+                category: question.isToolSharing == true ? "إعارة أغراض" : question.category,
+                city: question.city,
+                district: question.district,
+                createdAt: question.createdAt,
+                isUrgent: question.isEmergency ?? false,
+                isResolved: ["resolved", "completed", "closed", "done"].contains((question.resolutionStatus ?? "").lowercased())
+            )
+        }
+
+        let requestCards = requests.map { request in
+            HomeFeedCard(
+                id: request.id,
+                kind: .request,
+                title: request.title,
+                detail: request.description,
+                category: request.requestType,
+                city: request.city,
+                district: request.district,
+                createdAt: request.createdAt,
+                isUrgent: request.isUrgent,
+                isResolved: ["resolved", "completed", "closed", "done"].contains(request.status.lowercased())
+            )
+        }
+
+        return (questionCards + requestCards).sorted { $0.createdAt > $1.createdAt }
+    }
 }
