@@ -150,4 +150,4 @@ jobs:
         shell: bash
         run: |
           security delete-keychain "$RUNNER_TEMP/hayna-signing.keychain-db" 2>/dev/null || true
-          rm -f "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/profile.mobileprovision" $HOME/.appstoreconnect/private_keys/AuthKey_"*.p8
+          rm -f "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/profile.mobileprovision" $HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
