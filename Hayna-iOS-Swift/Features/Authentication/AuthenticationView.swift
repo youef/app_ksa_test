@@ -6,6 +6,7 @@ struct AuthenticationView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var fullName = ""
+    @State private var showAuthNotConnected = false
 
     var body: some View {
         VStack(spacing: 22) {
@@ -28,8 +29,8 @@ struct AuthenticationView: View {
             SecureField("كلمة المرور", text: $password)
                 .textContentType(isCreatingAccount ? .newPassword : .password).textFieldStyle(.roundedBorder)
             Button {
-                // UI scaffold only: production auth must await Supabase Auth success.
-                appState.completeAuthentication()
+                // Never advance the app flow until Supabase confirms a real session.
+                showAuthNotConnected = true
             } label: {
                 Text(isCreatingAccount ? "إنشاء الحساب" : "دخول")
                     .font(.headline).foregroundStyle(HaynaPalette.ivory)
@@ -45,7 +46,13 @@ struct AuthenticationView: View {
             Text("بالمتابعة، أنت توافق على شروط الاستخدام وسياسة الخصوصية.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
-        .padding(26).background(HaynaPalette.ivory.ignoresSafeArea())
+        .padding(26)
+        .background(HaynaPalette.ivory.ignoresSafeArea())
+        .alert("تسجيل الدخول غير مفعّل بعد", isPresented: $showAuthNotConnected) {
+            Button("حسناً", role: .cancel) { }
+        } message: {
+            Text("هذه واجهة أولية. سيتم تفعيل الدخول والتسجيل بعد ربطها بخدمة Supabase والتحقق من الجلسة.")
+        }
     }
 
     private func modeButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
