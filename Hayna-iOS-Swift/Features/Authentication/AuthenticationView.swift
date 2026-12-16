@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct AuthenticationView: View {
-    @Environment(AppState.self) private var appState
     @State private var isCreatingAccount = false
     @State private var email = ""
     @State private var password = ""
@@ -30,7 +29,7 @@ struct AuthenticationView: View {
             SecureField("كلمة المرور", text: $password)
                 .textContentType(isCreatingAccount ? .newPassword : .password).textFieldStyle(.roundedBorder)
             Button {
-                // Never advance the app flow until Supabase confirms a real session.
+                // Never advance until Supabase confirms a real authenticated session.
                 showAuthNotConnected = true
             } label: {
                 Text(isCreatingAccount ? "إنشاء الحساب" : "دخول")
