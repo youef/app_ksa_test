@@ -4,18 +4,16 @@ struct AppConfiguration {
     let supabaseURL: URL?
     let supabasePublishableKey: String?
 
-    init(bundle: Bundle = .main) {
-        let values = bundle.infoDictionary ?? [:]
-        if let rawURL = values["SUPABASE_URL"] as? String {
-            supabaseURL = URL(string: rawURL)
-        } else {
-            supabaseURL = nil
-        }
-        let key = values["SUPABASE_PUBLISHABLE_KEY"] as? String
-        supabasePublishableKey = (key?.isEmpty == false) ? key : nil
+    static func load(bundle: Bundle = .main) -> AppConfiguration {
+        let urlString = bundle.object(forInfoDictionaryKey: "SUPABASE_URL") as? String
+        let key = bundle.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String
+        return AppConfiguration(
+            supabaseURL: urlString.flatMap(URL.init(string:)),
+            supabasePublishableKey: key
+        )
     }
 
     var isSupabaseConfigured: Bool {
-        supabaseURL != nil && supabasePublishableKey != nil
+        supabaseURL != nil && !(supabasePublishableKey?.isEmpty ?? true)
     }
 }
