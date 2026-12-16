@@ -19,7 +19,10 @@ targets:
       - path: Features
       - path: Shared
     resources:
-      - path: Resources
+      - path: Resources/Assets.xcassets
+      - path: Resources/Localization/ar.lproj/Localizable.strings
+      - path: Resources/LocationData/cities.json
+      - path: Resources/LocationData/districts.json
     info:
       path: Info.plist
     settings:
