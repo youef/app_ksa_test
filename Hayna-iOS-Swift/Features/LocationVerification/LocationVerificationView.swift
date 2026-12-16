@@ -21,7 +21,7 @@ struct LocationVerificationView: View {
                 .foregroundStyle(.secondary)
                 .lineSpacing(5)
 
-            if locationManager.isResolvingLocation {
+            if locationManager.isLoadingDirectory || locationManager.isResolvingLocation {
                 ProgressView("جارٍ تحديد موقعك…").tint(HaynaPalette.burgundy)
             } else if let location = locationManager.resolvedLocation {
                 VStack(spacing: 12) {
