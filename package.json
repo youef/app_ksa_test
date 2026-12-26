@@ -13,7 +13,7 @@
     "typecheck": "node --stack-size=65000 --max-old-space-size=4096 ./node_modules/typescript/bin/tsc --noEmit"
   },
   "dependencies": {
-    "@config-plugins/react-native-webrtc": "^13.0.0",
+    "@config-plugins/react-native-webrtc": "^15.0.2",
     "@expo/metro-runtime": "~6.1.2",
     "@livekit/react-native": "^3.0.0",
     "@livekit/react-native-expo-plugin": "^1.0.3",
@@ -23,7 +23,7 @@
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@supabase/supabase-js": "^2.117.3",
     "@types/leaflet": "^1.9.22",
-    "expo": "~54.0.0",
+    "expo": "~58.1.5",
     "expo-blur": "~15.0.8",
     "expo-build-properties": "~1.0.10",
     "expo-constants": "~18.0.14",
@@ -34,7 +34,7 @@
     "expo-location": "~19.0.8",
     "expo-network": "~8.0.8",
     "expo-notifications": "~0.32.17",
-    "expo-router": "~6.0.24",
+    "expo-router": "~58.1.2",
     "expo-sqlite": "~16.0.10",
     "expo-symbols": "~1.0.8",
     "leaflet": "^1.9.4",
